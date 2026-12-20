@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>腫瘍手術 術前チェック</title>
-<meta name="claude:search" content="動物病院向けの腫瘍手術前チェックアプリ。腫瘍の部位・臓器・暫定診断・特徴・患者の状態を選ぶと、術前・麻酔・切除時・術後管理の注意点を重要度順に一覧で出す。重大・注意の項目を音声で読み上げ（普通・1.5倍速）、チェックリスト、症例履歴、院内で編集できるルール表を備えたiPad向けの画面。">
+<meta name="claude:search" content="動物病院向けの腫瘍手術前チェックアプリ。腫瘍の部位・臓器・暫定診断・特徴・患者の状態を選ぶと、術前・麻酔・切除時・術後管理の注意点を重要度順に一覧で出す。重大・注意の項目を音声で読み上げ（普通・1.3倍速）、チェックリスト、症例履歴、院内で編集できるルール表を備えたiPad向けの画面。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -55,7 +55,10 @@ label input,label select,textarea{display:block;width:100%;margin-top:4px;font-s
 .it.l3{background:var(--r);border-color:var(--rb)}.it.l2{background:var(--y);border-color:var(--yb)}
 .it.reading{outline:4px solid var(--pri);outline-offset:2px}
 .vbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border:2px solid var(--pri);border-radius:12px;background:var(--card)}
-.vbar .chips{margin:0}.vbar .lbv{font-size:14px;font-weight:700;margin-left:auto}
+.vbar .chips{margin:0}
+.fstop{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:25;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);padding:10px 12px 10px 18px;border-radius:999px;box-shadow:0 6px 20px rgb(0 0 0/.3);max-width:calc(100vw - 24px)}
+.fstop[hidden]{display:none}.fstop span{font-size:15px;font-weight:700;white-space:nowrap}
+.fstop button{min-height:56px;min-width:120px;border:0;border-radius:999px;background:var(--rb);color:#fff;font-size:18px;font-weight:700}.vbar .lbv{font-size:14px;font-weight:700;margin-left:auto}
 .it.done{opacity:.55}.it.done p{text-decoration:line-through}
 .it p{margin:0;font-size:16px;line-height:1.5}
 .lv{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:0 6px;margin-right:6px;vertical-align:1px;background:var(--bg);border:1px solid var(--line)}
@@ -159,6 +162,7 @@ label input,label select,textarea{display:block;width:100%;margin-top:4px;font-s
 </section>
 </main>
 <div id="sh" class="sh" hidden><div class="shc" id="shc" role="dialog" aria-modal="true"></div></div>
+<div id="fstop" class="fstop noprint" hidden><span id="fsTx">読み上げ中</span><button id="fsBt">止める</button></div>
 <div id="toast" class="toast" hidden></div>
 
 <script>
@@ -520,8 +524,8 @@ $('#bRs').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.arm
 
 
 /* ===== 音声読み上げ（黄色＝注意） ===== */
-const RKEY='surg-pre-rate-v1';let RATE=ls.get(RKEY)||1,SPK=false,UQ=[];
-const RATES=[[1,'普通'],[1.5,'1.5倍速']];
+const RKEY='surg-pre-rate-v1';let RATE=ls.get(RKEY)||1;if(RATE!==1)RATE=1.3;let SPK=false,UQ=[];
+const RATES=[[1,'普通'],[1.3,'1.3倍速']];
 const LVKEY='surg-pre-vlv-v1';let VLV=ls.get(LVKEY)||[3,2];
 const vLabel=()=>VLV.length===2?'重大・注意を読み上げる':VLV[0]===3?'重大を読み上げる':'注意を読み上げる';
 function drawLv(){$('#vLv').innerHTML=[[3,'重大（赤）'],[2,'注意（黄）']].map(([l,n])=>chip(String(l),n,VLV.includes(l))).join('')}
@@ -532,7 +536,7 @@ const jaList=()=>{try{return sy.getVoices().filter(x=>/^ja/i.test(x.lang))}catch
 function jaVoice(){const v=jaList();return v.find(x=>FEM.test(x.name))||v.find(x=>!MALE.test(x.name))||v[0]||null}
 let unlocked=false;document.addEventListener('click',()=>{if(unlocked||!hasTTS)return;unlocked=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;UQ.push(u);sy.speak(u)}catch(e){}},{capture:true});
 function drawRate(){$('#vRate').innerHTML=RATES.map(r=>chip(String(r[0]),r[1],RATE===r[0])).join('')}
-function setPlay(on){SPK=on;$('#vPlay').textContent=on?'読み上げを止める':vLabel();if(!on)$$('.it.reading').forEach(e=>e.classList.remove('reading'))}
+function setPlay(on){SPK=on;$('#fstop').hidden=!on;$('#vPlay').textContent=on?'読み上げを止める':vLabel();if(!on)$$('.it.reading').forEach(e=>e.classList.remove('reading'))}
 function stopSpeak(){setPlay(false);try{sy.cancel()}catch(e){}}
 const vmsg=t=>{$('#vMsg').textContent=t};
 function mkU(t){const u=new SpeechSynthesisUtterance(t),vo=jaVoice();u.lang='ja-JP';if(vo)u.voice=vo;u.rate=RATE;u.pitch=1;u.volume=1;UQ.push(u);if(UQ.length>80)UQ.splice(0,40);return u}
@@ -548,7 +552,7 @@ function speakYellow(){
   try{if(sy.speaking||sy.pending)sy.cancel();sy.resume()}catch(e){}
   setPlay(true);vmsg('');let i=0,started=false;
   const next=()=>{if(!SPK)return;$$('.it.reading').forEach(e=>e.classList.remove('reading'));if(i>=q.length){setPlay(false);return}
-    const it=q[i++];if(it.id){const el=document.querySelector(`[data-rid="${it.id}"]`);if(el){el.classList.add('reading');try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}}
+    const it=q[i++];{const tot=q.filter(x=>x.id).length,done=q.slice(0,i).filter(x=>x.id).length;$('#fsTx').textContent=`読み上げ中 ${done}/${tot}`}if(it.id){const el=document.querySelector(`[data-rid="${it.id}"]`);if(el){el.classList.add('reading');try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}}
     const u=mkU(it.t);u.onstart=()=>{started=true};u.onend=()=>setTimeout(next,60);
     u.onerror=ev=>{const er=ev&&ev.error||'';if(er==='interrupted'||er==='canceled')return;vmsg('音声エラー：'+er+'。端末の音量とSafariで開いているかを確認してください。');if(SPK)setTimeout(next,60)};
     try{sy.speak(u)}catch(e){setPlay(false);vmsg('音声を再生できませんでした。')}};
@@ -557,6 +561,7 @@ function speakYellow(){
     vmsg(`声が始まりませんでした（日本語の声：${jaList().length}個）。Claudeアプリの中の表示では音が出ないことがあります。右上の共有メニューなどからSafariで開いて試してください。消音スイッチ・音量も確認してください。`)}},3000);
 }
 $('#vPlay').addEventListener('click',()=>SPK?stopSpeak():speakYellow());
+$('#fsBt').addEventListener('click',stopSpeak);
 $('#vTest').addEventListener('click',()=>{if(!hasTTS){vmsg('この画面では音声読み上げが使えません。');return}try{if(sy.speaking)sy.cancel();sy.resume();let ok=false;const u=mkU('音声のテストです。');u.onstart=()=>{ok=true;const v=jaVoice();vmsg('声が出ています'+(v?'（'+v.name+'）':''))};sy.speak(u);setTimeout(()=>{if(!ok)vmsg(`声が出ませんでした（日本語の声：${jaList().length}個）。Safariで開いて試してください。消音スイッチ・音量も確認してください。`)},3000)}catch(e){vmsg('音声を再生できませんでした。')}});
 $('#vRate').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;RATE=+b.dataset.k;ls.set(RKEY,RATE);drawRate();if(SPK){stopSpeak();setTimeout(speakYellow,150)}});
 try{if(hasTTS&&'onvoiceschanged' in sy)sy.onvoiceschanged=()=>{}}catch(e){}
