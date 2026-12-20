@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>腫瘍手術 術前チェック</title>
-<meta name="claude:search" content="動物病院向けの腫瘍手術前チェックアプリ。腫瘍の部位・臓器・暫定診断・特徴・患者の状態を選ぶと、CT読影のポイントと術前・麻酔・切除時・術後管理の注意点を重要度順に一覧で出す。重大・注意の項目を音声で読み上げ（普通・1.2倍速）、チェックリスト、症例履歴、院内で編集できるルール表を備えたiPad向けの画面。">
+<title>腹腔内手術 術前チェック</title>
+<meta name="claude:search" content="動物病院向けの腫瘍手術前チェックアプリ。腹腔内の腫瘍・胆嚢粘液嚢腫・異物・胃拡張捻転・子宮蓄膿症など手術の対象と、部位・特徴・患者の状態を選ぶと、CT読影のポイントと術前・麻酔・切除時・術後管理の注意点を重要度順に一覧で出す。重大・注意の項目を音声で読み上げ（普通・1.2倍速）、チェックリスト、症例履歴、院内で編集できるルール表を備えたiPad向けの画面。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -67,6 +67,7 @@ label input,label select,textarea{display:block;width:100%;margin-top:4px;font-s
 .l3 .lv{background:var(--rb);color:#fff;border-color:var(--rb)}.l2 .lv{background:var(--yb);color:#13202b;border-color:var(--yb)}
 .cb{width:44px;height:44px;border:2px solid var(--mut);border-radius:8px;background:var(--bg);font-size:24px;font-weight:700;line-height:1;color:var(--pin)}.cb.on{background:var(--pri);border-color:var(--pri)}
 .why{display:block;font-size:12px;color:var(--mut);margin-top:2px}
+.src{display:block;font-size:12px;margin-top:2px;color:var(--mut)}.src a{color:var(--pri);text-decoration:underline;text-underline-offset:2px}
 .empty{color:var(--mut);text-align:center;padding:40px 16px;border:1px dashed var(--line);border-radius:12px;margin-top:16px}
 .hl{list-style:none;padding:0;margin:0}
 .hl li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
@@ -128,7 +129,7 @@ label input,label select,textarea{display:block;width:100%;margin-top:4px;font-s
 </section>
 
 <section id="v-out" hidden>
-  <div class="onlyprint"><h3>腫瘍手術 術前チェック</h3></div>
+  <div class="onlyprint"><h3>腹腔内手術 術前チェック</h3></div>
   <div id="ctx" class="ctx"></div>
   <div class="sum" id="sum"></div>
   <div class="vbar noprint"><button class="pri big" id="vPlay">重大・注意を読み上げる</button><button class="btn big" id="vPlay2">未チェックだけ読む</button><span class="lbv" style="margin-left:0">読む項目</span><div class="chips" id="vLv"></div><span class="lbv">速さ</span><div class="chips" id="vRate"></div><label class="vol">音量 <input type="range" id="vVol" min="10" max="100" step="10" aria-label="読み上げの音量"><b id="vVolN"></b></label><button class="btn" id="vTest">声のテスト</button></div>
@@ -445,12 +446,221 @@ C_(2,'o:rep','卵巣腫瘍。尿管・腎臓との位置関係、腹膜播種、
 C_(3,'o:oth d:retro','後腹膜腫瘍。大動脈・後大静脈・尿管・腸腰筋との関係と、腰下リンパ節を確認する');
 C_(2,'o:oth d:mln','腸間膜根部のリンパ節。前腸間膜動静脈との関係を確認する');
 
-const mkDB=()=>({org:JSON.parse(JSON.stringify(ORG0)),cf:CF0.map(a=>[...a]),pt:PT0.map(a=>[...a]),rules:[...R0.map((r,i)=>({id:'r'+(i+1),ph:r.ph,lv:r.lv,t:r.t,c:parse(r.c)})),...ctRules()],seq:R0.length+1,packs:['ct1']});
-function ctRules(){return CT0.map((r,i)=>({id:'ct'+(i+1),ph:r.ph,lv:r.lv,t:r.t,c:parse(r.c)}))}
+/* ===== 追加パック all1：腹腔内の非腫瘍疾患（出典付き） ===== */
+const ALL1={
+org:[
+ {id:'gb',n:'胆嚢・胆道',after:'liv',dx:[['gbm','胆嚢粘液嚢腫'],['ehbo','肝外胆管閉塞'],['gbx','胆嚢炎・その他の胆道疾患']],f:[['gb_rup','胆嚢破裂・胆汁性腹膜炎'],['gb_sym','症状あり（嘔吐・食欲不振・黄疸）'],['gb_panc','膵炎が原因']]}
+],
+dx:{liv:[['llt','肝葉捻転'],['pss','門脈体循環シャント（PSS）']],
+ pan:[['pabsc','膵膿瘍・膵液貯留']],
+ gi:[['fb','異物（塊状）'],['lfb','線状異物'],['intus','腸重積'],['gdv','胃拡張捻転（GDV）'],['mega','巨大結腸症（猫）']],
+ kid:[['ureob','尿管閉塞（結石・狭窄など）']],
+ bla:[['urolith','膀胱・尿道結石'],['uroab','尿腹症（膀胱・尿路の破綻）']],
+ prs:[['prabsc','前立腺膿瘍・嚢胞']],
+ rep:[['pyo','子宮蓄膿症'],['cs','帝王切開'],['crypt','腹腔内潜在精巣']],
+ oth:[['septp','敗血症性腹膜炎（原因を問わず）'],['dh','外傷性横隔膜ヘルニア']]},
+f:{rep:[['r_closed','頸管閉鎖型'],['r_pelv','胎子が産道に入っている'],['r_emerg','緊急の帝王切開']],
+ gi:[['g_late','発症から時間がたっている（6時間以上〜数日）'],['g_multi','複数か所の腸の処置が必要']]},
+pt:[['hypothy','甲状腺機能低下症'],['hyperk','高カリウム血症'],['leuk','白血球減少'],['fever','発熱または低体温'],['o2','呼吸困難・酸素が必要'],['trauma','外傷の合併（骨折・軟部組織損傷）']],
+rename:{kid:'腎臓・尿管',rep:'生殖器（卵巣・子宮・精巣）'}
+};
+const SRC1={
+gbmAcvs:['ACVS 胆嚢粘液嚢腫','https://www.acvs.org/small-animal/gallbladder-mucocele/'],
+gbmWorley:['Worley 2004 JAVMA 胆嚢粘液嚢腫30例','https://pubmed.ncbi.nlm.nih.gov/15154731/'],
+gbmMalek:['Malek 2013 Vet Surg 胆嚢粘液嚢腫43例','https://confluence.cornell.edu/download/attachments/336370497/Malek%202013%20Vet%20Surg%20Gall%20bladder%20mucocele%20prognostic%20factors.pdf?api=v2'],
+gbmJaffey:['Jaffey 2019 Vet J 胆嚢粘液嚢腫の予後因子','https://core.ac.uk/download/286468108.pdf'],
+gbmAsia:['JVIM 2022 アジアの胆嚢粘液嚢腫216例','https://pmc.ncbi.nlm.nih.gov/articles/PMC8965224'],
+gbmDugat:['Oklahoma State大学 胆嚢疾患（Dugat, DACVS）','https://vetmed.okstate.edu/site-files/documents/continuing-education/fall-conference_2023/proceedings_dugat_gallbladder.pdf'],
+cbdCath:['Vet Surg 2021 総胆管カテーテルと術後膵炎','https://zendy.io/title/10.1111/vsu.13542'],
+cbdFlush:['総胆管洗浄の無作為化試験（Bristol大学）','https://research-information.bris.ac.uk/en/publications/the-effect-of-flushing-of-the-common-bile-duct-on-hepatobiliary-m-2/'],
+cbdRetro:['逆行性総胆管カテーテルと術後発熱（Kansas State大学）','https://hdl.handle.net/2097/40375'],
+cdsl:['胆嚢管断端からの漏出の症例報告','https://pmc.ncbi.nlm.nih.gov/articles/PMC7882703'],
+pabdo:['Wilkinson 2020 JVIM 膵炎による胆管閉塞46例','https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7517504/'],
+cholDuo:['JAAHA 胆嚢十二指腸吻合 犬24例・猫4例','https://jaaha.kglmeridian.com/view/journals/aaha/44/1/article-p10.xml'],
+cbdStent:['JAVMA 総胆管ステント13例','https://www.pubmed.gov/16618224/'],
+catStent:['JVIM 2021 猫の総胆管ステント23例','https://pmc.ncbi.nlm.nih.gov/articles/PMC8692206'],
+biliary34:['JAVMA 2006 胆道手術34例の長期成績','https://confluence.cornell.edu/download/attachments/234029209/2006.Long-term%20survival%20and%20risk%20factors%20associated%20with%20biliary%20surgery%20in%20dogs%20-%2034%20cases%201994-2004.pdf?api=v2'],
+lltCase:['肝葉捻転の症例報告（術後の発生）','https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11955011/'],
+lltBicav:['肝葉捻転による胸水・腹水の症例報告','https://doaj.org/article/2fb8bb9c383d4fd8a791c72d421e9ee3'],
+pasLev:['Mullins 2019 シャント結紮後発作とレベチラセタム','https://dspace.library.uu.nl/bitstream/1874/377971/1/Effect_of_prophylactic.pdf'],
+pansRev:['Vet Surg 2022 シャント結紮後の神経症状レビュー','https://core.ac.uk/download/483870949.pdf'],
+pssCat:['JVIM 2020 猫の肝外シャント34例','https://pmc.ncbi.nlm.nih.gov/articles/PMC6979105'],
+pabsc36:['JAAHA 2008 膵膿瘍36例','https://jaaha.kglmeridian.com/view/journals/aaha/44/4/article-p171.xml'],
+pfa15:['JVIM 2022 膵液貯留15例','https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9151450/'],
+lfb499:['JSAP 2014 線状・塊状異物499例','https://pubmed.ncbi.nlm.nih.gov/25352109/'],
+fb208:['Hayes 2009 JSAP 消化管異物208例','https://pubmed.ncbi.nlm.nih.gov/19814770/'],
+lfbVin:['VIN 線状異物','https://www.vin.com/doc/?id=5124316'],
+lfbGrass:['Vet Rec Case Rep 2020 線状異物','https://eprints.gla.ac.uk/219742/1/219742.pdf'],
+lfbCat:['Vet Surg 2024 猫の線状・塊状異物169例','https://pubmed.ncbi.nlm.nih.gov/38969492/'],
+gastrotomy:['JAVMA 2025 胃切開302例の離開','https://pubmed.ncbi.nlm.nih.gov/39842098/'],
+grimesGI:['Grimes 2011 JAVMA 消化管手術197例','https://confluence.cornell.edu/download/attachments/272203844/Grimes%20et%20al%20JAVMA%202011.pdf?api=v2'],
+dag2:['JAVMA 2025 小腸離開の危険因子55例','https://pubmed.ncbi.nlm.nih.gov/40239696/'],
+gdv166:['JAVMA 2006 GDV手術166例','https://pubmed.ncbi.nlm.nih.gov/17173533/'],
+gdvZat:['Zatloukal 2005 Acta Vet Brno GDV173例','https://actavet.vfu.cz/media/pdf/avb_2005074040621.pdf'],
+gdvCornell:['Cornell大学 GDVの資料（乳酸値）','https://confluence.cornell.edu/download/attachments/399566610/2020.Block%20V.GDV%20Supplemental%20Reading.pdf?api=v2'],
+gdvNZ:['NZ Vet J 2003 胃拡張捻転レビュー','https://pubmed.ncbi.nlm.nih.gov/16032341/'],
+gdvPexy:['Can Vet J 切開胃固定後の再発','https://pmc.ncbi.nlm.nih.gov/articles/PMC4187373'],
+intusEv:['Veterinary Evidence 2018 腸重積と腸ひだ形成','https://doaj.org/article/68bc059fdf204d31bd072ca49fd81f11'],
+intusRcvs:['RCVS Knowledge 腸重積の再発','https://knowledge.rcvs.org.uk/document-library/in-dogs-that-have-had-intussusception-does-enterplication/in-dogs-that-have-had-intussusception.pdf'],
+intusCat:['JFMS 猫の腸重積と腸ひだ形成','https://www.pubmed.gov/30056771/'],
+intusAcvs:['ACVS 腸重積','https://acvs.org/small-animal/intussusception/'],
+spGlu:['JAVMA 2015 腹水の血糖差（敗血症性腹膜炎）','https://confluence.cornell.edu/download/attachments/442345176/paired%20samples.pdf?api=v2'],
+spSzabo:['Szabo 2011 Vet Surg 術後ドレーン液の評価','https://confluence.cornell.edu/download/attachments/272203844/Szabo%20et%20al.%20Vet%20Surg%202011.pdf?api=v2'],
+spStaatz:['Staatz 2002 Vet Surg 開放ドレナージと一次閉鎖','https://confluence.cornell.edu/download/attachments/272203844/Staatz%20et%20al%20Vet%20Surg%202002.pdf?api=v2'],
+spRev:['Vet Surg 2025 敗血症性腹膜炎レビュー','https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12810468/'],
+megaJavma:['JAVMA 2021 猫の結腸亜全摘166例','https://www.pubmed.gov/34727062/'],
+megaMsd:['MSD獣医マニュアル 猫の巨大結腸症','https://www.msdvetmanual.com/digestive-system/surgical-problems-of-the-gastrointestinal-tract-in-small-animals/megacolon-in-cats'],
+megaSeim:['WSAVA 2018 結腸亜全摘（Seim）','https://www.vin.com/doc/?id=8896828'],
+cysto128:['JAVMA 2010 膀胱切開128例の結石取り残し','https://experts.illinois.edu/en/publications/frequency-of-incomplete-urolith-removal-complications-and-diagnos/'],
+cystoDvm:['dvm360 結石の取り残し（犬猫）','https://www.dvm360.com/view/minimizing-pseudo-recurrent-urolithiasis'],
+cystoPccl:['JVIM 2022 経皮的膀胱結石摘出と開腹','https://academic.oup.com/jvim/article/36/6/2063/8449067'],
+cystoCT:['CTによる尿道結石と逆行性水圧推進','https://pmc.ncbi.nlm.nih.gov/articles/PMC9523345'],
+subJvim:['JVIM 2021 猫のSUB 81例','https://academic.oup.com/jvim/article/35/6/2778/8448654'],
+subUtomy:['JFMS 2021 SUBと尿管切開24例','https://pmc.ncbi.nlm.nih.gov/articles/PMC10812162'],
+subHoro:['Horowitz 2013 JFMS 猫の尿管閉塞の予後','https://pmc.ncbi.nlm.nih.gov/articles/PMC10816459'],
+uroRev:['JVECC 2013 尿腹症レビュー','https://pubmed.ncbi.nlm.nih.gov/23470168/'],
+uroTvp:["Today's Vet Practice 尿腹症",'https://todaysveterinarypractice.com/emergency-medicine-critical-care/uroabdomen-approach-and-management/'],
+uroVin:['VIN 泌尿器の外科（尿腹症）','https://www.vin.com/apputil/content/defaultadv1.aspx?id=4252740&pid=11290'],
+prOment:['Vet Surg 1995 前立腺膿瘍の被膜内大網充填20例','https://scilit.net/publications/b152c3b8783243cebb2e58b999b6b43d'],
+prDrain:['JAAHA 2003 前立腺膿瘍・嚢胞の経皮的ドレナージ','https://pubmed.ncbi.nlm.nih.gov/12617543/'],
+prCyst:['Vet Surg 2021 前立腺嚢胞の外科治療','https://cris.unibo.it/retrieve/e1dcb338-61a5-7715-e053-1705fe0a6cc9/Del%20Magno%202021%20Vet%20Surg%20sterile%20prostatic%20cysts.pdf'],
+pyoBmc:['BMC Vet Res 2014 子宮蓄膿症356例','https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3892096/'],
+pyoSepsis:['BMC Vet Res 2017 子宮蓄膿症の敗血症111例','https://pmc.ncbi.nlm.nih.gov/articles/PMC5217653'],
+pyoCornell:['Cornell大学 子宮蓄膿症','https://vet.cornell.edu/departments-centers-and-institutes/riney-canine-health-center/canine-health-topics/pyometra'],
+csCvj:['Can Vet J 2021 帝王切開の新生子死亡','https://pmc.ncbi.nlm.nih.gov/articles/PMC8360313'],
+csAlfax:['Animals 2019 帝王切開のアルファキサロンとプロポフォール','https://pmc.ncbi.nlm.nih.gov/articles/PMC6912762'],
+csVin:['VIN 帝王切開の麻酔','https://vin.com/doc/?id=7259240'],
+cryptCornell:['Cornell大学 潜在精巣','https://www.vet.cornell.edu/departments-centers-and-institutes/riney-canine-health-center/canine-health-information/cryptorchidism-dogs-retained-testicle'],
+cryptUreter:['Front Vet Sci 2022 潜在精巣手術での両側尿管結紮','https://www.frontiersin.org/articles/10.3389/fvets.2022.903638/full'],
+dhLegallet:['Legallet 2017 BMC Vet Res 横隔膜ヘルニア96例','https://core.ac.uk/download/231869699.pdf'],
+dhMdpi:['Vet Sci 2025 横隔膜ヘルニア189例の予後因子','https://www.mdpi.com/2306-7381/12/9/819'],
+subMs:['Mississippi State大学 尿管結紮の症例（SUB）','https://vetmed.msstate.edu/sites/www.vetmed.msstate.edu/files/presentations/3.25.22%20Sassy%E2%80%99s%20SUBstantial%20Recovery%20%28Lindsay%20Thomas%29.pdf'],
+dhCvj:['Can Vet J 2023 外傷性横隔膜ヘルニア','https://pmc.ncbi.nlm.nih.gov/articles/PMC9847392'],
+dhEv:['Veterinary Evidence 横隔膜ヘルニアの手術時期','https://veterinaryevidence.org/index.php/ve/article/download/494/662']
+};
+const R1=[];const Q=(ph,lv,c,t,s)=>R1.push({ph,lv,c,t,s:s.split(' ')});
+/* --- 胆嚢粘液嚢腫・胆道 --- */
+Q('pre',3,'d:gbm','診断時に最大で半数が胆嚢破裂を起こしているとされる。早めの手術を検討する','gbmAcvs');
+Q('pre',2,'d:gbm','超音波での胆嚢破裂の検出感度は85.7%。破裂例は肝酵素・総ビリルビン・白血球数が高い傾向','gbmWorley');
+Q('pre',3,'d:gbm f:gb_sym','症状がある時点で手術した犬は、無症状で手術した犬より死亡率が高い。予防的な待機手術の方が緊急手術より死亡率が低いという報告もある','gbmJaffey gbmDugat');
+Q('pre',2,'d:gbm p:cush','クッシング症候群の合併は胆嚢粘液嚢腫の予後の悪さと関連していた（甲状腺機能低下症・糖尿病は関連なし）','gbmJaffey');
+Q('pre',1,'d:gbm','胆嚢粘液嚢腫の術後2週間の死亡率は7〜45%と報告されている。予後を飼い主に説明する','gbmDugat gbmJaffey');
+Q('anes',3,'o:gb','胆嚢摘出では術中・術後の低血圧が予後不良と関連する。最低収縮期血圧が低いほど死亡リスクが高く、破裂例で特に重要。血圧を保つ','gbmMalek gbmAsia');
+Q('surg',2,'o:gb d:gbm','総胆管のカテーテル挿入は術後膵炎と関連していた。粘液嚢腫で総胆管の洗浄を全例に行う利点は無作為化試験で示されなかった','cbdCath cbdFlush');
+Q('surg',2,'o:gb','十二指腸切開からの逆行性カテーテルは術後発熱が多かった（カテーテルなしの約7倍）','cbdRetro');
+Q('surg',2,'o:gb','胆嚢管断端からの胆汁漏出は胆嚢摘出の合併症の3〜8.7%。断端を確実に閉鎖する','cdsl');
+Q('post',3,'o:gb f:gb_rup','胆汁性腹膜炎の例は術後の低血圧と敗血症に特に注意する','gbmMalek biliary34');
+Q('post',2,'o:gb','胆道手術後の長期予後は慎重。膵炎は長期生存の悪さと関連していた','biliary34');
+Q('pre',3,'d:ehbo f:gb_panc','膵炎による胆管閉塞は79%が退院し、その94%は内科治療のみだった。膵炎のある犬の胆道手術は致死率50%と高い。手術の必要性を慎重に判断する','pabdo');
+Q('surg',2,'d:ehbo','総胆管は犬で2〜3 mm、猫で1〜2 mmと細く、胆道の迂回は胆嚢と腸をつなぐ方法が一般的','cholDuo');
+Q('surg',1,'d:ehbo','総胆管ステントは多くが1〜11か月で便に排出された（吸収糸で固定した場合）','cbdStent');
+Q('post',2,'d:ehbo s:cat','猫の総胆管ステントは合併症は少ないが、胆管閉塞の再発リスクが大きい','catStent');
+/* --- 肝葉捻転・シャント --- */
+Q('pre',2,'d:llt','肝葉捻転の症状は腹痛・嘔吐・元気消失・虚脱などで特徴に乏しく、急性にも慢性にもなる','lltCase');
+Q('pre',1,'d:llt','肝葉捻転で胸水と腹水の両方が出た報告がある。胸水があっても肝葉捻転を除外しない','lltBicav');
+Q('post',3,'d:pss','シャント結紮後の発作は報告で最大18.2%（最近は4.7〜8.1%）。多くは術後96時間以内に起こるため、7日間は厳重に監視する','pasLev');
+Q('pre',2,'d:pss','高齢と術前の肝性脳症は結紮後発作のリスクと関連していた。予防的レベチラセタムで発作が防げるとは示されなかった','pasLev');
+Q('post',2,'d:pss','結紮後の神経症状は発作だけでなく、元気消失などの軽い症状として出ることもある','pansRev');
+Q('post',3,'d:pss s:cat','猫の肝外シャント結紮後の死亡原因で最も多いのは発作だった','pssCat');
+/* --- 膵膿瘍 --- */
+Q('pre',3,'d:pabsc','膵膿瘍の手術36例では71%が死亡または安楽死。BUN・ALP高値と重炭酸の上昇が予後と関連した','pabsc36');
+Q('pre',2,'d:pabsc','膵液貯留は内科治療で管理できる例もあり、手術の前段階として内科治療を行う選択肢がある','pfa15');
+/* --- 消化管：異物・線状異物 --- */
+Q('pre',3,'d:lfb','線状異物は塊状異物より壊死・穿孔・腹膜炎が多く、腸切除吻合が必要になりやすい','lfb499');
+Q('pre',2,'d:fb,lfb','生存率は塊状異物（犬94%・猫100%）より線状異物（犬80%・猫63%）が低い。症状の期間が長い例・複数か所の処置は死亡率が上がる','fb208');
+Q('pre',2,'d:lfb s:cat','猫では舌の下に糸が引っかかっていないか口の中を確認する','lfbVin');
+Q('surg',2,'d:lfb','犬の線状異物は67〜78%で幽門に固定されている。胃切開で本体を外してから腸を扱う','lfbGrass lfbVin');
+Q('surg',1,'d:lfb s:cat','猫の線状異物は1か所の切開からカテーテルを使って除去する方法が24例中20例で成功した','lfbCat');
+Q('surg',1,'d:fb,lfb','胃切開302例で確定した離開はなかった。胃切開の離開はまれ','gastrotomy');
+Q('anes',3,'o:gi','消化管手術では術中低血圧が離開の危険因子（入院中の低血圧でオッズ比 約16）','dag2 grimesGI');
+Q('pre',2,'o:gi d:fb,lfb','異物の摘出は他の理由の消化管手術より離開が少なかった','dag2 grimesGI');
+Q('pre',2,'o:gi f:g_late','症状が出てから手術までの時間が長いほど異物の死亡率が上がる。早めに手術する','fb208');
+Q('pre',2,'o:gi f:g_multi','複数か所の腸の処置は死亡率の上昇と関連していた','fb208');
+/* --- 腸重積 --- */
+Q('post',2,'d:intus','腸重積の再発は最大22%と報告されている。再発の徴候（嘔吐・下痢・腹部の腫瘤）を監視する','intusRcvs');
+Q('surg',2,'d:intus','腸ひだ形成（エンテロプリケーション）は再発を減らす傾向はあるが有意差は示されず、重い合併症も報告されている。行うかは慎重に判断','intusEv');
+Q('surg',1,'d:intus s:cat','猫では腸ひだ形成の有無で合併症・転帰に差はなかった','intusCat');
+Q('pre',1,'d:intus','腸重積の前に下痢や嘔吐があることが多い。原因（腸炎・腫瘍・寄生虫など）も評価する','intusAcvs');
+/* --- 胃拡張捻転 --- */
+Q('pre',3,'d:gdv','乳酸値6.0 mmol/L未満の犬は99%生存、6.0超では58%だった。治療前後で乳酸値の下がり方も確認する','gdvCornell');
+Q('pre',3,'d:gdv','死亡の危険因子：来院まで6時間超の症状、脾摘と胃部分切除の両方、入院中の低血圧、腹膜炎、敗血症','gdv166');
+Q('surg',3,'d:gdv','胃壊死があると死亡リスクが約6.5倍。胃壁の色と厚みをよく評価し、壊死部を切除する','gdvZat');
+Q('surg',2,'d:gdv','胃固定を行わないと再発は最大50%。円周胃固定では1年のGDV関連死亡が19%（固定なし71%）','gdvPexy');
+Q('anes',2,'d:gdv','不整脈は予後因子の一つ。術中・術後に心電図を監視する','gdvNZ');
+Q('post',1,'d:gdv','手術での死亡率は15〜24%と報告されている','gdvNZ');
+/* --- 敗血症性腹膜炎 --- */
+Q('pre',3,'d:septp,g_perf','腹水の血糖が血液より20 mg/dL以上低ければ、敗血症性腹膜炎の診断の感度・特異度は100%と報告されている','spGlu');
+Q('post',2,'d:septp,g_perf','術後に閉鎖式ドレーンから採った液では、血糖・乳酸の差は敗血症の判断に信頼できない可能性がある','spSzabo');
+Q('surg',2,'d:septp','開放ドレナージと一次閉鎖で生存率に有意差はなかった。術後ドレナージの方法の優劣は明らかでない','spStaatz spRev');
+Q('pre',3,'d:septp','診断が遅れると生存に影響しうる。疑ったら早く腹水を評価する','spRev');
+/* --- 巨大結腸症（猫） --- */
+Q('pre',2,'d:mega','骨盤の骨折の変形癒合・前立腺腫大・腫瘤・狭窄・会陰ヘルニアなど、出口の閉塞が原因でないか確認する','megaMsd');
+Q('surg',2,'d:mega','回盲結腸部を切除すると長期の水様便が多く、成績が悪かった。可能なら温存する','megaJavma');
+Q('pre',2,'d:mega','体型スコア4/9未満・心疾患・重い周術期合併症は生存期間の短さと関連していた','megaJavma');
+Q('post',2,'d:mega','重い周術期合併症は9.9%。結腸は吻合後5〜7日にコラゲナーゼ活性が上がり、縫合部が弱くなる時期に注意','megaJavma megaSeim');
+Q('post',1,'d:mega','便秘の再発は32%で、中央値344日後だった','megaJavma');
+/* --- 膀胱・尿道結石 --- */
+Q('surg',3,'d:urolith','膀胱切開で結石の取り残しは約20%。閉腹前・術後にX線で取り残しがないか確認する','cysto128 cystoDvm');
+Q('post',2,'d:urolith','術後の適切な画像確認は15%の犬にしか行われていなかった。術後X線を必ず撮る','cysto128');
+Q('pre',2,'d:urolith','シスチン・尿酸結石はX線で写りにくい。超音波やCTで数と位置を確認する','cystoCT');
+Q('post',1,'d:urolith','開腹での膀胱切開後は血尿が約50%、離開は2〜3%と報告されている','cystoPccl');
+/* --- 尿管閉塞（猫） --- */
+Q('pre',3,'d:ureob','尿管閉塞では高窒素血症・高カリウム血症・代謝性アシドーシスが起こる。麻酔前に補正し、心電図を確認する','subMs');
+Q('surg',2,'d:ureob s:cat','SUB（皮下尿管バイパス）を入れた猫81例の退院率は94%。尿管切開を加えても合併症は減らず手術時間が延びた（小規模）','subJvim subUtomy');
+Q('post',2,'d:ureob s:cat','処置後3〜6か月の腎臓病の病期が軽い猫ほど長く生きた。退院後も腎数値を追う','subHoro');
+/* --- 尿腹症 --- */
+Q('pre',3,'d:uroab','腹水のクレアチニンが血液の2倍以上なら尿腹症と診断できる。腹水のカリウムが血液の1.4倍超も診断的','uroRev uroVin');
+Q('pre',3,'d:uroab','高カリウム血症や尿毒症がある状態での手術は避ける。輸液と尿路の一時的な迂回で安定化してから手術する','uroTvp uroVin uroRev');
+Q('pre',2,'d:uroab','造影検査で漏れの部位を確認してから手術する','uroRev');
+Q('anes',3,'d:uroab p:hyperk','高カリウム血症は不整脈の原因になる。心電図を監視し、補正を確認してから麻酔する','uroRev');
+/* --- 前立腺膿瘍・嚢胞 --- */
+Q('surg',2,'d:prabsc','被膜内への大網充填で20例中19例が12か月以内の再発なし','prOment');
+Q('pre',1,'d:prabsc','超音波ガイド下の経皮的ドレナージ（去勢と抗菌薬併用）で13例全例が治った報告がある','prDrain');
+Q('post',2,'d:prabsc','前立腺嚢胞の手術44例で、死亡に至った重い合併症は乏尿性腎障害・不整脈・尿路閉塞の持続だった','prCyst');
+/* --- 子宮蓄膿症 --- */
+Q('pre',3,'d:pyo p:leuk','白血球減少は術後腹膜炎のリスクが約18倍。発熱・低体温も約3倍','pyoBmc');
+Q('pre',2,'d:pyo f:r_closed','頸管閉鎖型は敗血症が多い（77%、開放型51%）','pyoSepsis');
+Q('pre',1,'d:pyo','手術での死亡率は3〜10%と報告されている。敗血症や子宮破裂があると予後は悪い','pyoSepsis pyoCornell');
+Q('surg',2,'d:pyo','卵巣組織が残ると断端の子宮蓄膿症の原因になる。卵巣を完全に摘出する','pyoCornell');
+/* --- 帝王切開 --- */
+Q('pre',3,'d:cs','導入から手術開始まで30分未満が新生子の生存に重要。導入前に毛刈り・消毒・器具をすべて準備する','csCvj');
+Q('pre',2,'d:cs f:r_pelv','胎子が産道にいる例と麻酔時間80分超は新生子の死亡と関連していた','csCvj');
+Q('pre',2,'d:cs f:r_emerg','緊急の帝王切開は待機手術より新生子の生存率が約3分の1と低い','csCvj');
+Q('anes',2,'d:cs','アルファキサロン導入はプロポフォールより子犬のアプガースコアが高かった。マスク導入は死亡率と誤嚥のリスクが高く避ける','csAlfax csVin');
+/* --- 潜在精巣 --- */
+Q('pre',2,'d:crypt','腹腔内の潜在精巣は腫瘍化と精索捻転のリスクが高い','cryptCornell');
+Q('surg',3,'d:crypt','腹腔内の精巣は小さく見つけにくい。潜在精巣の手術で両側尿管を結紮した報告があるため、尿管を確認してから結紮する','cryptCornell cryptUreter');
+Q('surg',3,'o:rep','医原性の尿管損傷は卵巣子宮摘出で最も多く報告されている。卵巣・子宮断端の結紮前に尿管の位置を確認する','cryptUreter');
+/* --- 外傷性横隔膜ヘルニア --- */
+Q('pre',2,'d:dh','手術後の生存率は報告で73〜93%。189例では犬82.5%・猫77%だった','dhMdpi');
+Q('pre',2,'d:dh','手術時期の影響は研究で一致していない。48時間以内の手術で死亡リスクが低いという報告もある','dhEv dhCvj');
+Q('anes',3,'d:dh','麻酔・手術時間が長いほど死亡が増えた。手順を決めて短時間で終える','dhLegallet');
+Q('pre',3,'d:dh p:o2,trauma','周術期の酸素依存と、軟部組織・骨の損傷の合併は死亡率の上昇と関連していた','dhLegallet');
+
+
+/* 腫瘍のときだけ出すルール（tu） */
+const NONTUMOR=new Set(['stor',...Object.values(ALL1.dx).flat().map(a=>a[0]),...ALL1.org.flatMap(o=>o.dx.map(a=>a[0]))]);
+const TUMOR=new Set(ORG0.flatMap(o=>o.dx.map(a=>a[0])).filter(x=>!NONTUMOR.has(x)));
+const TU_TEXT=/転移|播種|マージン|所属リンパ節|栄養動脈|腫瘤|腫瘍|癌|肉腫|壁肥厚/;
+function tuFlag(r,isCT){const c=parse(r.c);const ds=[...(c.d||[])];if(ds.length&&ds.every(x=>NONTUMOR.has(x)))return 0;if(ds.some(x=>TUMOR.has(x)))return 1;if(TU_TEXT.test(r.t))return 1;if((c.o||[]).some(x=>['kid','prs','adr'].includes(x)))return 1;return 0}
+const TU_IDS=new Set([...R0.map((r,i)=>tuFlag(r)?'r'+(i+1):null),...CT0.map((r,i)=>tuFlag(r,1)?'ct'+(i+1):null)].filter(Boolean));
+const mkDB=()=>({org:JSON.parse(JSON.stringify(ORG0)),cf:CF0.map(a=>[...a]),pt:PT0.map(a=>[...a]),rules:[...R0.map((r,i)=>({id:'r'+(i+1),ph:r.ph,lv:r.lv,t:r.t,c:parse(r.c),tu:TU_IDS.has('r'+(i+1))?1:0})),...ctRules()],seq:R0.length+1,packs:['ct1']});
+function ctRules(){return CT0.map((r,i)=>({id:'ct'+(i+1),ph:r.ph,lv:r.lv,t:r.t,c:parse(r.c),tu:TU_IDS.has('ct'+(i+1))?1:0}))}
 function parse(s){const c={};String(s).trim().split(/\s+/).filter(Boolean).forEach(tk=>{const[k,v]=tk.split(':');c[k]=v.split(',')});return c}
 
 let DB=ls.get(DKEY);if(!DB||!Array.isArray(DB.rules))DB=mkDB();
 if(!(DB.packs||[]).includes('ct1')){DB.rules.push(...ctRules().filter(r=>!DB.rules.some(x=>x.id===r.id)));DB.packs=[...(DB.packs||[]),'ct1'];ls.set(DKEY,DB)}
+if(!DB.src)DB.src={};
+if(!(DB.packs||[]).includes('all1')){
+  ALL1.org.forEach(no=>{if(!DB.org.some(o=>o.id===no.id)){const i=DB.org.findIndex(o=>o.id===no.after);const c={id:no.id,n:no.n,dx:no.dx.map(a=>[...a]),f:no.f.map(a=>[...a])};i<0?DB.org.push(c):DB.org.splice(i+1,0,c)}});
+  Object.entries(ALL1.dx).forEach(([oid,l])=>{const o=DB.org.find(x=>x.id===oid);if(o)l.forEach(d=>{if(!o.dx.some(x=>x[0]===d[0]))o.dx.push([...d])})});
+  Object.entries(ALL1.f).forEach(([oid,l])=>{const o=DB.org.find(x=>x.id===oid);if(o)l.forEach(d=>{if(!o.f.some(x=>x[0]===d[0]))o.f.push([...d])})});
+  ALL1.pt.forEach(d=>{if(!DB.pt.some(x=>x[0]===d[0]))DB.pt.push([...d])});
+  Object.entries(ALL1.rename).forEach(([oid,n])=>{const o=DB.org.find(x=>x.id===oid);if(o&&ORG0.some(x=>x.id===oid&&x.n===o.n))o.n=n});
+  Object.assign(DB.src,JSON.parse(JSON.stringify(SRC1)));
+  R1.forEach((r,i)=>{const id='a'+(i+1);if(!DB.rules.some(x=>x.id===id))DB.rules.push({id,ph:r.ph,lv:r.lv,t:r.t,c:parse(r.c),s:r.s})});
+  DB.packs=[...(DB.packs||[]),'all1'];ls.set(DKEY,DB)}
+if(!(DB.packs||[]).includes('tu1')){DB.rules.forEach(r=>{if(r.tu==null&&TU_IDS.has(r.id))r.tu=1});DB.packs=[...DB.packs,'tu1'];ls.set(DKEY,DB)}
 const saveDB=()=>ls.set(DKEY,DB);
 const blank=()=>({id:Date.now(),no:'',nm:'',wt:'',age:'',date:today(),op:'',sp:'dog',reg:'abd',orgs:[],dx:[],f:[],p:[],ck:{},memo:'',comp:''});
 let C=ls.get(CKEY)||blank();
@@ -460,7 +670,8 @@ const allDx=()=>DB.org.flatMap(o=>o.dx.map(d=>[d[0],d[1],o.id]));
 const allOf=()=>DB.org.flatMap(o=>o.f.map(d=>[d[0],d[1],o.id]));
 const NM=()=>{const m={};DB.org.forEach(o=>{m[o.id]=o.n});[...allDx(),...allOf(),...DB.cf,...DB.pt,...SP].forEach(a=>m[a[0]]=a[1]);return m};
 
-function hit(r){const c=r.c,set={o:C.orgs,d:C.dx,f:C.f,p:C.p,s:[C.sp]};
+const tumorCtx=()=>C.dx.some(x=>TUMOR.has(x))||!C.dx.some(x=>NONTUMOR.has(x));
+function hit(r){if(r.tu&&!tumorCtx())return false;const c=r.c,set={o:C.orgs,d:C.dx,f:C.f,p:C.p,s:[C.sp]};
   for(const k in c){if(!c[k]||!c[k].length)continue;const pool=k==='f'?[...C.f,...C.dx]:k==='d'?[...C.dx,...C.f]:set[k]||[];if(!c[k].some(x=>pool.includes(x)))return false}return true}
 const matched=()=>C.orgs.length?DB.rules.filter(hit):[];
 
@@ -498,6 +709,7 @@ $('#go').addEventListener('click',()=>{if(!C.orgs.length){toast('臓器を1つ�
 
 /* ===== 注意点 ===== */
 function why(r,nm){const parts=[];for(const k of['o','d','f','p','s'])(r.c[k]||[]).forEach(x=>{if([...C.orgs,...C.dx,...C.f,...C.p,C.sp].includes(x))parts.push(nm[x]||x)});return parts.length?'条件：'+parts.join('・'):'腹腔内の共通項目'}
+const srcHtml=r=>{const l=(r.s||[]).filter(k=>DB.src&&DB.src[k]);return l.length?`<span class="src">出典：${l.map(k=>DB.src[k][1]?`<a href="${esc(DB.src[k][1])}" target="_blank" rel="noopener">${esc(DB.src[k][0])}</a>`:esc(DB.src[k][0])).join(' ／ ')}</span>`:''};
 function renderOut(){
   const nm=NM(),m=matched();
   const sel=a=>a.map(x=>nm[x]||x).join('、')||'—';
@@ -508,7 +720,7 @@ function renderOut(){
     $('#sum').innerHTML=`<div class="cell r"><span>重大</span><b>${n3}</b></div><div class="cell y"><span>注意</span><b>${n2}</b></div><div class="cell"><span>全項目</span><b>${m.length}</b></div><div class="cell"><span>チェック済み</span><b>${ok}</b></div>`;
     $('#out').innerHTML=PH.map(([p,pn])=>{const rs=m.filter(r=>r.ph===p).sort((a,b)=>b.lv-a.lv);if(!rs.length)return'';
       const d=rs.filter(r=>C.ck[r.id]).length;
-      return `<div class="ph"><h2>${pn}<small>${d}/${rs.length}</small></h2>${rs.map(r=>`<div class="it l${r.lv}${C.ck[r.id]?' done':''}" data-rid="${r.id}"><button class="cb${C.ck[r.id]?' on':''}" data-ck="${r.id}" aria-label="チェック">${C.ck[r.id]?'✓':''}</button><p><span class="lv">${LV[r.lv]}</span>${esc(r.t)}<span class="why">${esc(why(r,nm))}</span></p></div>`).join('')}</div>`}).join('');
+      return `<div class="ph"><h2>${pn}<small>${d}/${rs.length}</small></h2>${rs.map(r=>`<div class="it l${r.lv}${C.ck[r.id]?' done':''}" data-rid="${r.id}"><button class="cb${C.ck[r.id]?' on':''}" data-ck="${r.id}" aria-label="チェック">${C.ck[r.id]?'✓':''}</button><p><span class="lv">${LV[r.lv]}</span>${esc(r.t)}<span class="why">${esc(why(r,nm))}</span>${srcHtml(r)}</p></div>`).join('')}</div>`}).join('');
   }
   $('#memo').value=C.memo;$('#comp').value=C.comp;
 }
@@ -517,8 +729,8 @@ $('#memo').addEventListener('input',e=>{C.memo=e.target.value;saveC()});
 $('#comp').addEventListener('input',e=>{C.comp=e.target.value;saveC()});
 $('#bPr').addEventListener('click',()=>{try{window.print()}catch(e){toast('印刷できない画面です。Safariで開いてください')}});
 $('#bCp').addEventListener('click',async()=>{const nm=NM(),m=matched();
-  let t=`【腫瘍手術 術前チェック】No.${C.no} ${C.nm}（${C.sp==='cat'?'猫':'犬'} ${C.wt}kg）${C.date} ${C.op}\n臓器:${C.orgs.map(x=>nm[x]).join('、')} 診断:${C.dx.map(x=>nm[x]).join('、')}\n特徴:${C.f.map(x=>nm[x]).join('、')} 患者:${C.p.map(x=>nm[x]).join('、')}\n`;
-  PH.forEach(([p,pn])=>{const rs=m.filter(r=>r.ph===p).sort((a,b)=>b.lv-a.lv);if(rs.length)t+=`\n■${pn}\n`+rs.map(r=>`${C.ck[r.id]?'☑':'□'}[${LV[r.lv]}] ${r.t}`).join('\n')+'\n'});
+  let t=`【腹腔内手術 術前チェック】No.${C.no} ${C.nm}（${C.sp==='cat'?'猫':'犬'} ${C.wt}kg）${C.date} ${C.op}\n臓器:${C.orgs.map(x=>nm[x]).join('、')} 診断:${C.dx.map(x=>nm[x]).join('、')}\n特徴:${C.f.map(x=>nm[x]).join('、')} 患者:${C.p.map(x=>nm[x]).join('、')}\n`;
+  PH.forEach(([p,pn])=>{const rs=m.filter(r=>r.ph===p).sort((a,b)=>b.lv-a.lv);if(rs.length)t+=`\n■${pn}\n`+rs.map(r=>{const sn=(r.s||[]).map(k=>DB.src&&DB.src[k]?.[0]).filter(Boolean);return `${C.ck[r.id]?'☑':'□'}[${LV[r.lv]}] ${r.t}${sn.length?'（出典：'+sn.join('／')+'）':''}`}).join('\n')+'\n'});
   if(C.memo)t+=`\n■院内メモ\n${C.memo}\n`;if(C.comp)t+=`\n■術後に起きたこと\n${C.comp}\n`;
   try{await navigator.clipboard.writeText(t);toast('コピーしました（カルテに貼り付けできます）')}catch(e){openSheet(`<h3>テキスト</h3><textarea rows="14" readonly>${esc(t)}</textarea><div class="acts"><button class="pri" data-close>閉じる</button></div>`)}});
 
@@ -538,7 +750,7 @@ function renderRule(){
   const o=$('#rO').value,p=$('#rP').value,nm=NM();
   const rs=DB.rules.filter(r=>(o==='*'||(o==='-'?!(r.c.o||[]).length&&!(r.c.d||[]).length:(r.c.o||[]).includes(o)||(r.c.d||[]).some(d=>allDx().find(x=>x[0]===d&&x[2]===o))))&&(p==='*'||r.ph===p)).sort((a,b)=>PH.findIndex(x=>x[0]===a.ph)-PH.findIndex(x=>x[0]===b.ph)||b.lv-a.lv);
   $('#rN').textContent=rs.length+'件';
-  $('#rl').innerHTML=rs.map(r=>`<li class="l${r.lv}"><div><p>${esc(r.t)}</p><small>${PH.find(x=>x[0]===r.ph)[1]}・${LV[r.lv]}・${esc(condTxt(r.c,nm))}</small></div><button class="btn" data-ed="${r.id}">編集</button></li>`).join('');
+  $('#rl').innerHTML=rs.map(r=>`<li class="l${r.lv}"><div><p>${esc(r.t)}</p><small>${PH.find(x=>x[0]===r.ph)[1]}・${LV[r.lv]}・${esc(condTxt(r.c,nm))}${r.tu?'・腫瘍のときだけ':''}</small>${srcHtml(r)}</div><button class="btn" data-ed="${r.id}">編集</button></li>`).join('');
 }
 const condTxt=(c,nm)=>{const L={o:'臓器',d:'診断',f:'特徴',p:'患者',s:'種'};const a=Object.keys(L).filter(k=>(c[k]||[]).length).map(k=>L[k]+'：'+c[k].map(x=>nm[x]||x).join('/'));return a.length?a.join('　'):'腹腔内すべて'};
 function fillFilters(){$('#rO').innerHTML='<option value="*">すべて</option><option value="-">共通（臓器指定なし）</option>'+DB.org.map(o=>`<option value="${esc(o.id)}">${esc(o.n)}</option>`).join('');$('#rP').innerHTML='<option value="*">すべて</option>'+PH.map(p=>`<option value="${p[0]}">${p[1]}</option>`).join('')}
@@ -559,10 +771,17 @@ function drawEd(){const r=ED,c=r.c;['o','d','f','p','s'].forEach(k=>c[k]=c[k]||[
   <div class="lb">特徴</div>${ch('f',[...DB.cf,...orgs.flatMap(o=>o.f)])}
   <div class="lb">患者の状態</div>${ch('p',DB.pt)}
   <div class="lb">動物種</div>${ch('s',SP)}
+  <div class="lb">表示する場面</div><div class="chips" id="eTu">${chip('1','腫瘍のときだけ表示',!!r.tu)}</div>
+  <div class="lb">出典</div><div class="opt" id="eSrc">${(r.s||[]).filter(k=>DB.src[k]).map(k=>`<span>${esc(DB.src[k][0])}<button data-rs="${esc(k)}" aria-label="出典を外す">×</button></span>`).join('')||'<span class="mut" style="border:0;background:none;padding:0">なし</span>'}</div>
+  <div class="f2"><label>出典を追加（名前）<input id="eSn" placeholder="例：Fossum 第5版 p.000"></label><label>URL（任意）<input id="eSu" inputmode="url"></label></div>
+  <div class="row" style="margin-top:8px"><button class="btn" id="eSadd">出典を追加</button></div>
   <div class="acts">${r.id?'<button class="btn dg" id="eDel">削除</button>':''}<button class="btn" data-close>やめる</button><button class="pri" id="eOk">保存</button></div>`);
   $('#eT').addEventListener('input',e=>ED.t=e.target.value);
   $('#ePh').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){ED.ph=b.dataset.k;drawEd()}});
   $('#eLv').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){ED.lv=+b.dataset.k;drawEd()}});
+  $('#eTu').addEventListener('click',e=>{if(e.target.closest('[data-k]')){ED.tu=ED.tu?0:1;drawEd()}});
+  $('#eSrc').addEventListener('click',e=>{const b=e.target.closest('[data-rs]');if(b){ED.s=(ED.s||[]).filter(k=>k!==b.dataset.rs);drawEd()}});
+  $('#eSadd').addEventListener('click',()=>{const n=$('#eSn').value.trim();if(!n){toast('出典の名前を入れてください');return}const k='u'+Date.now().toString(36);DB.src[k]=[n,$('#eSu').value.trim()];saveDB();ED.s=[...(ED.s||[]),k];drawEd()});
   $$('[data-ek]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){tog(ED.c[g.dataset.ek],b.dataset.k);drawEd()}}));
   $('#eOk').addEventListener('click',()=>{if(!ED.t.trim()){toast('文を入れてください');return}
     Object.keys(ED.c).forEach(k=>{if(!ED.c[k].length)delete ED.c[k]});
@@ -606,8 +825,11 @@ const PRON0=[
 ['褐色細胞腫','かっしょくさいぼうしゅ'],['肥満細胞腫','ひまんさいぼうしゅ'],['脱顆粒','だつかりゅう'],['血管肉腫','けっかんにくしゅ'],['移行上皮癌','いこうじょうひがん'],['尿路上皮癌','にょうろじょうひがん'],['肝細胞癌','かんさいぼうがん'],['腺癌','せんがん'],['胆管癌','たんかんがん'],['結節性過形成','けっせつせいかけいせい'],['平滑筋','へいかつきん'],['破砕赤血球','はさいせっけっきゅう'],['有棘赤血球','ゆうきょくせっけっきゅう'],['心タンポナーデ','しんタンポナーデ'],['循環血液量','じゅんかんけつえきりょう'],['副腎','ふくじん'],['皮質','ひしつ'],
 ['動脈相','どうみゃくそう'],['門脈相','もんみゃくそう'],['静脈相','じょうみゃくそう'],['平衡相','へいこうそう'],['単純相','たんじゅんそう'],['造影','ぞうえい'],['腹水','ふくすい'],['胸水','きょうすい'],['開腹','かいふく'],['閉腹','へいふく'],['開胸','かいきょう'],['供血','きょうけつ'],['輸血','ゆけつ'],['導入','どうにゅう'],['抜管','ばっかん'],['挿管','そうかん'],['誤嚥','ごえん']
 ];
+const PRON_ADD1=[["胆嚢粘液嚢腫", "たんのうねんえきのうしゅ"], ["胆汁性腹膜炎", "たんじゅうせいふくまくえん"], ["胆嚢管", "たんのうかん"], ["胆嚢", "たんのう"], ["腸重積", "ちょうじゅうせき"], ["胃拡張捻転", "いかくちょうねんてん"], ["回盲結腸部", "かいもうけっちょうぶ"], ["結腸亜全摘", "けっちょうあぜんてき"], ["子宮蓄膿症", "しきゅうちくのうしょう"], ["頸管", "けいかん"], ["潜在精巣", "せんざいせいそう"], ["精索捻転", "せいさくねんてん"], ["横隔膜", "おうかくまく"], ["乏尿性", "ぼうにょうせい"], ["被膜内", "ひまくない"], ["大網充填", "だいもうじゅうてん"], ["膵膿瘍", "すいのうよう"], ["膵液", "すいえき"], ["肝性脳症", "かんせいのうしょう"], ["肝葉捻転", "かんようねんてん"], ["嚢胞", "のうほう"], ["断端", "だんたん"], ["吸収糸", "きゅうしゅうし"], ["新生子", "しんせいし"], ["胎子", "たいし"], ["産道", "さんどう"], ["毛刈り", "けがり"], ["胃切開", "いせっかい"], ["胃固定", "いこてい"], ["肝外胆管", "かんがいたんかん"], ["SUB", "エスユービー"], ["GDV", "ジーディーブイ"], ["PSS", "ピーエスエス"], ["ALP", "エーエルピー"]];
+PRON_ADD1.forEach(a=>{if(!PRON0.some(x=>x[0]===a[0]))PRON0.push(a)});
 const PKEY='surg-pre-pron-v1';
 let PRON=ls.get(PKEY);if(!Array.isArray(PRON))PRON=PRON0.map(a=>[...a]);
+{const done=ls.get('surg-pre-pronpk')||[];if(!done.includes('all1')){PRON_ADD1.forEach(a=>{if(!PRON.some(x=>x[0]===a[0]))PRON.push([...a])});if(ls.get(PKEY))ls.set(PKEY,PRON);ls.set('surg-pre-pronpk',[...done,'all1'])}}
 const savePron=()=>ls.set(PKEY,PRON);
 const escRe=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 function yomi(t){const list=PRON.filter(a=>a[0]).slice().sort((a,b)=>b[0].length-a[0].length);if(!list.length)return t;
