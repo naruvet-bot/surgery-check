@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>腫瘍手術 術前チェック</title>
+<meta name="claude:search" content="動物病院向けの腫瘍手術前チェックアプリ。腫瘍の部位・臓器・暫定診断・特徴・患者の状態を選ぶと、術前・麻酔・切除時・術後管理の注意点を重要度順に一覧で出す。重大・注意の項目を音声で読み上げ（普通・1.5倍速）、チェックリスト、症例履歴、院内で編集できるルール表を備えたiPad向けの画面。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* 麻酔記録アプリと同じ配色・部品（surgical teal / Noto Sans JP） */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e171b);--ink:light-dark(#13202b,#e4ecef);--mut:light-dark(#5a6a74,#8fa1aa);--line:light-dark(#dde5e8,#22323a);--card:light-dark(#f3f6f7,#15222a);--pri:light-dark(#0a6b74,#37b3bd);--pin:light-dark(#fff,#04252a);--y:light-dark(#fff0bf,#4a3a06);--yb:#d9a200;--r:light-dark(#ffdcdc,#521616);--rb:#d62828}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{position:sticky;top:0;z-index:5;background:var(--pri);color:var(--pin);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px max(4vw,14px);flex-wrap:wrap}
+.pt{font-weight:700;font-size:17px;line-height:1.3}.pt .no,.pt .nm{display:inline-block;background:rgb(255 255 255/.18);border-radius:6px;padding:1px 8px;margin:0 6px 4px 0}.pt .nm{font-size:19px}
+.pt small{display:block;font-weight:400;opacity:.85;font-size:13px}
+.clk{display:flex;gap:20px}.clk div{text-align:right}.clk small{display:block;font-size:13px;opacity:.85}.clk b{font-size:28px;line-height:1.1;white-space:nowrap}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:0 max(4vw,14px);overflow-x:auto}
+.tabs button{border:0;background:none;padding:10px 16px;min-height:48px;border-bottom:3px solid transparent;font-weight:500;color:var(--mut);white-space:nowrap}
+.tabs .on{color:var(--ink);border-color:var(--pri)}
+main{max-width:1100px;margin:0 auto;padding:8px max(4vw,14px) 80px}
+h2{font-size:17px;margin:24px 0 8px}h3{font-size:22px;margin:0 0 6px;line-height:1.2}
+.mut{color:var(--mut);font-size:14px;margin:4px 0}
+.pri{background:var(--pri);color:var(--pin);border:0;border-radius:10px;min-height:48px;padding:0 18px;font-weight:700}
+.big{min-height:56px;font-size:17px}
+.btn{display:inline-flex;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:48px;padding:0 16px;font-weight:500;cursor:pointer;color:var(--ink)}
+.btn.dg{border-color:var(--rb);color:var(--rb)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--card)}
+.chip.on{background:var(--pri);color:var(--pin);border-color:var(--pri)}
+.chip:disabled{opacity:.45;cursor:default}
+.lb{font-size:14px;color:var(--mut);margin-top:12px}
+label{display:block;font-size:14px;color:var(--mut);margin-top:10px}
+label input,label select,textarea{display:block;width:100%;margin-top:4px;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px;color:var(--ink)}
+.f4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.box{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px}
+.box.org{border:2px solid var(--pri)}
+.box h4{margin:0;font-size:17px;color:var(--pri)}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.cell{border-radius:10px;background:var(--card);padding:8px 10px;border:2px solid transparent}
+.cell span{font-size:13px;color:var(--mut)}.cell b{display:block;font-size:26px;line-height:1.15}
+.y{background:var(--y)!important;border-color:var(--yb)!important}.r{background:var(--r)!important;border-color:var(--rb)!important}
+.ctx{background:var(--card);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:14px}
+.ctx b{color:var(--pri)}
+.ph h2{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--pri);padding-bottom:4px;margin-top:28px}
+.ph h2 small{font-weight:400;color:var(--mut);font-size:14px}
+.it{display:grid;grid-template-columns:48px minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;border-radius:10px;margin-top:8px;background:var(--card);border:2px solid transparent}
+.it.l3{background:var(--r);border-color:var(--rb)}.it.l2{background:var(--y);border-color:var(--yb)}
+.it.reading{outline:4px solid var(--pri);outline-offset:2px}
+.vbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border:2px solid var(--pri);border-radius:12px;background:var(--card)}
+.vbar .chips{margin:0}.vbar .lbv{font-size:14px;font-weight:700;margin-left:auto}
+.it.done{opacity:.55}.it.done p{text-decoration:line-through}
+.it p{margin:0;font-size:16px;line-height:1.5}
+.lv{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:0 6px;margin-right:6px;vertical-align:1px;background:var(--bg);border:1px solid var(--line)}
+.l3 .lv{background:var(--rb);color:#fff;border-color:var(--rb)}.l2 .lv{background:var(--yb);color:#13202b;border-color:var(--yb)}
+.cb{width:44px;height:44px;border:2px solid var(--mut);border-radius:8px;background:var(--bg);font-size:24px;font-weight:700;line-height:1;color:var(--pin)}.cb.on{background:var(--pri);border-color:var(--pri)}
+.why{display:block;font-size:12px;color:var(--mut);margin-top:2px}
+.empty{color:var(--mut);text-align:center;padding:40px 16px;border:1px dashed var(--line);border-radius:12px;margin-top:16px}
+.hl{list-style:none;padding:0;margin:0}
+.hl li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.hl b{display:block}.hl span{font-size:14px;color:var(--mut)}
+.del{border:0;background:none;color:var(--mut);min-width:48px;min-height:44px}.del[data-arm]{color:var(--rb);font-weight:700}
+.rl{list-style:none;padding:0;margin:0}
+.rl li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-top:8px}
+.rl li.l3{border-left:6px solid var(--rb)}.rl li.l2{border-left:6px solid var(--yb)}
+.rl p{margin:0}.rl small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.sel2{display:block;width:100%;margin-top:4px;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+.sh{position:fixed;inset:0;background:rgb(0 0 0/.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sh[hidden]{display:none}
+.shc{background:var(--bg);width:min(720px,100%);max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:20px max(4vw,16px) 28px}
+@media(min-width:700px){.sh{align-items:center}.shc{border-radius:16px}}
+.acts{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.opt{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.opt span{display:inline-flex;align-items:center;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:0 0 0 12px;min-height:40px;font-size:14px}
+.opt span button{border:0;background:none;min-width:40px;min-height:40px;color:var(--mut)}
+.opt span button[data-arm]{color:var(--rb);font-weight:700}
+.add{display:flex;gap:6px;margin-top:6px}.add input{flex:1;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:30;max-width:90vw}
+.warnbox{border:2px solid var(--yb);background:var(--y);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px}
+.onlyprint{display:none}
+@media(max-width:700px){.f4{grid-template-columns:1fr 1fr}.sum{grid-template-columns:1fr 1fr}.clk b{font-size:22px}}
+@media print{.top,.tabs,.noprint,#v-in,#v-hist,#v-rule{display:none!important}#v-out{display:block!important}.onlyprint{display:block}body{background:#fff;color:#000}.it{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="pt" id="pt">症例未登録</div>
+  <div class="clk">
+    <div><small>重大</small><b id="c3">0</b></div>
+    <div><small>未チェック</small><b id="cu">0</b></div>
+  </div>
+</header>
+<nav class="tabs" id="tabs"><button data-v="in" class="on">入力</button><button data-v="out">注意点</button><button data-v="hist">履歴</button><button data-v="rule">ルール編集</button></nav>
+<main>
+<section id="v-in">
+  <h2>症例</h2>
+  <div class="f4">
+    <label>カルテNo<input id="iNo" inputmode="numeric"></label>
+    <label>ペット名（カタカナ）<input id="iNm"></label>
+    <label>体重（kg）<input id="iWt" inputmode="decimal"></label>
+    <label>年齢<input id="iAge" placeholder="例：10歳"></label>
+  </div>
+  <div class="f2">
+    <label>手術予定日<input id="iDate" type="date"></label>
+    <label>予定術式<input id="iOp" placeholder="例：脾臓全摘出"></label>
+  </div>
+  <div class="lb">動物種</div><div class="chips" id="iSp"></div>
+  <h2>部位</h2><div class="chips" id="iReg"></div>
+  <h2>臓器（複数選べます）</h2><div class="chips" id="iOrg"></div>
+  <div id="iOrgD"></div>
+  <h2>腫瘍の特徴</h2><div class="chips" id="iF"></div>
+  <h2>患者の状態</h2><div class="chips" id="iP"></div>
+  <div class="row"><button class="pri big" id="go">注意点を見る</button><button class="btn" data-new>新しい症例</button></div>
+</section>
+
+<section id="v-out" hidden>
+  <div class="onlyprint"><h3>腫瘍手術 術前チェック</h3></div>
+  <div id="ctx" class="ctx"></div>
+  <div class="sum" id="sum"></div>
+  <div class="vbar noprint"><button class="pri big" id="vPlay">重大・注意を読み上げる</button><span class="lbv" style="margin-left:0">読む項目</span><div class="chips" id="vLv"></div><span class="lbv">速さ</span><div class="chips" id="vRate"></div><button class="btn" id="vTest">声のテスト</button></div>
+  <p class="mut noprint" id="vMsg"></p>
+  <div id="out"></div>
+  <h2>院内メモ（術前カンファレンス）</h2>
+  <textarea id="memo" rows="3" placeholder="執刀医・麻酔担当・準備物など"></textarea>
+  <h2>術後に実際に起きたこと</h2>
+  <textarea id="comp" rows="3" placeholder="合併症・想定外の出来事（ルールの見直しに使います）"></textarea>
+  <div class="row noprint"><button class="btn" id="bPr">印刷</button><button class="btn" id="bCp">テキストでコピー</button><button class="pri" data-new>保存して新しい症例</button></div>
+  <p class="mut">内容は一般的な獣医外科の知識からの下書きです。薬の用量は院内プロトコル・麻酔記録アプリを参照してください。</p>
+</section>
+
+<section id="v-hist" hidden>
+  <h2>保存した症例</h2>
+  <p class="mut">この端末に最大30例まで保存されます。タップすると開きます。</p>
+  <ul class="hl" id="hl"></ul>
+</section>
+
+<section id="v-rule" hidden>
+  <div class="warnbox">ここでの変更はこのiPadに保存されます。ほかのiPadと揃えるときは「ルールを書き出す」でコピーし、もう一方で「ルールを読み込む」に貼り付けてください。</div>
+  <h2>ルール</h2>
+  <div class="f2">
+    <label>臓器<select id="rO" class="sel2"></select></label>
+    <label>場面<select id="rP" class="sel2"></select></label>
+  </div>
+  <div class="row"><button class="pri" id="rAdd">＋ ルールを追加</button></div>
+  <p class="mut" id="rN"></p>
+  <ul class="rl" id="rl"></ul>
+  <h2>選択肢の編集</h2>
+  <p class="mut">暫定診断・特徴・患者の状態の選択肢を追加・削除できます。</p>
+  <div id="opts"></div>
+  <h2>バックアップ・共有</h2>
+  <div class="row" style="margin-top:8px"><button class="btn" id="bEx">ルールを書き出す</button><button class="btn" id="bIm">ルールを読み込む</button><button class="btn dg" id="bRs">初期状態に戻す</button></div>
+</section>
+</main>
+<div id="sh" class="sh" hidden><div class="shc" id="shc" role="dialog" aria-modal="true"></div></div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const DKEY='surg-pre-db-v1',CKEY='surg-pre-cur-v1',HKEY='surg-pre-hist-v1';
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const kata=s=>String(s||'').replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const toast=t=>{const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200)};
+
+const PH=[['pre','術前・準備'],['anes','麻酔'],['surg','切除時'],['post','術後管理']];
+const LV={3:'重大',2:'注意',1:'確認'};
+const REG=[['abd','腹腔内',1],['tho','胸腔内',0],['hn','頭頸部',0],['soft','体表・軟部',0],['bone','骨・四肢',0]];
+const SP=[['dog','犬'],['cat','猫']];
+
+/* ===== 初期データ（院内で編集可） ===== */
+const ORG0=[
+{id:'liv',n:'肝臓',dx:[['hcc','肝細胞癌（塊状）'],['hca','肝細胞腺腫・結節性過形成'],['bdc','胆管癌'],['lhsa','肝血管肉腫'],['lmul','多発性・転移性病変'],['gb','胆嚢腫瘤']],f:[['l_lt','左区域（外側左葉・内側左葉）'],['l_ct','中央区域（方形葉・内側右葉）'],['l_rt','右区域（外側右葉）・尾状葉'],['l_ict','黄疸・胆管閉塞']]},
+{id:'spl',n:'脾臓',dx:[['shsa','血管肉腫疑い'],['shem','血腫・結節性過形成'],['ssar','その他の肉腫'],['slym','リンパ腫・肥満細胞腫（びまん性）'],['stor','脾捻転']],f:[['s_ra','右心房に腫瘤あり（心エコー）'],['s_dic','DIC疑い']]},
+{id:'kid',n:'腎臓',dx:[['rcc','腎細胞癌'],['rlym','腎リンパ腫'],['rtcc','腎盂の移行上皮癌'],['rneph','腎芽腫'],['roth','その他・不明']],f:[['k_r','右腎'],['k_l','左腎'],['k_con','反対側腎の機能低下・未評価'],['k_ur','尿管への浸潤']]},
+{id:'adr',n:'副腎',dx:[['pheo','褐色細胞腫疑い'],['acort','皮質腫瘍（機能性・クッシング）'],['anf','非機能性・偶発腫']],f:[['a_r','右副腎'],['a_l','左副腎'],['a_bi','両側']]},
+{id:'pan',n:'膵臓',dx:[['ins','インスリノーマ'],['padc','膵外分泌腺癌']],f:[['p_r','右葉（十二指腸側）'],['p_l','左葉・体部']]},
+{id:'gi',n:'消化管',dx:[['gac','胃腺癌'],['iac','腸腺癌'],['smt','平滑筋腫瘍・GIST'],['gilym','消化管リンパ腫'],['gimct','消化管の肥満細胞腫']],f:[['g_st','胃'],['g_duo','十二指腸（乳頭部付近）'],['g_si','空腸・回腸'],['g_li','結腸・直腸'],['g_obs','閉塞・嘔吐'],['g_perf','穿孔・腹膜炎']]},
+{id:'bla',n:'膀胱・尿道',dx:[['tcc','移行上皮癌（尿路上皮癌）'],['bpol','ポリープ・良性腫瘍']],f:[['b_tri','三角部・尿道に近い'],['b_obs','尿路閉塞']]},
+{id:'prs',n:'前立腺',dx:[['pca','前立腺癌']],f:[]},
+{id:'rep',n:'卵巣・子宮',dx:[['ovt','卵巣腫瘍'],['utt','子宮腫瘍']],f:[]},
+{id:'oth',n:'その他',dx:[['retro','後腹膜腫瘍'],['mln','腸間膜リンパ節の腫大'],['lip','腹腔内脂肪腫'],['unk','由来不明の腫瘤']],f:[]}
+];
+const CF0=[['rupt','破裂・腹腔内出血あり'],['big','巨大腫瘤（腹腔の大部分）'],['ivc','後大静脈浸潤・腫瘍栓'],['ves','大血管（門脈・大動脈・腸間膜動脈）に近い'],['adh','周囲臓器への癒着・浸潤'],['met','肺転移の疑い'],['perit','腹膜播種・腹水'],['unkorg','由来臓器がはっきりしない']];
+const PT0=[['card','心疾患'],['arr','不整脈'],['ckd','腎機能低下'],['hepf','肝機能低下'],['coag','凝固異常'],['anem','貧血'],['plt','血小板減少'],['hypog','低血糖'],['halb','低アルブミン'],['old','高齢'],['brac','短頭種'],['cush','クッシング・ステロイド投与中'],['dm','糖尿病'],['htn','高血圧'],['obese','肥満'],['asp','嘔吐・誤嚥リスク']];
+
+/* R(場面, 重要度, 条件, 文)  条件: o=臓器 d=診断 f=特徴 p=患者 s=種（同じ記号内はOR、記号同士はAND） */
+const R0=[];const R=(ph,lv,c,t)=>R0.push({ph,lv,c,t});
+/* --- 腹腔内 共通 --- */
+R('pre',1,'','CBC・生化学・電解質・凝固（PT/APTT）・血液型を確認する');
+R('pre',1,'','胸部X線3方向またはCTで転移を評価し、手術の目的（根治・止血・緩和）を飼い主と共有する');
+R('pre',2,'o:liv,spl,kid,adr,oth','出血が予想される。血液型を確認し、輸血用の血液（供血犬・猫または製剤）を確保しておく');
+R('pre',3,'f:rupt','循環血液量減少性ショックを評価し、術前に輸液・輸血で安定化する。PCV/TPを経時的に測り、腹水PCVと比べる');
+R('pre',2,'f:met,perit','転移・播種がある。根治は難しいため、手術の目的と予後を術前に再確認し同意を得る');
+R('pre',2,'f:unkorg','由来臓器が不明。術中に予定外の臓器切除（腎摘・腸切除など）になる可能性を説明し、器具を用意する');
+R('pre',2,'f:big','巨大腫瘤。CTで血管の供給元・還流路を確認し、切除の順番を事前に決めておく');
+R('pre',3,'p:coag','凝固異常あり。原因に応じた術前補正（血漿製剤・ビタミンKなど）を院内プロトコルで検討する');
+R('pre',3,'p:plt','血小板減少あり。原因（消費・DIC・免疫介在性など）を確認し、輸血の基準を事前に決める');
+R('pre',2,'p:anem','貧血あり。術中に輸血を始めるPCVの基準を麻酔担当と事前に決める');
+R('pre',2,'p:card','心疾患あり。心エコーで評価し、輸液量の上限と昇圧薬の方針を麻酔担当と相談する');
+R('pre',2,'p:ckd','腎機能低下あり。造影CT後の腎負荷に注意し、術前輸液と術中尿量の目標を決める');
+R('pre',2,'p:halb','低アルブミンあり。膠質浸透圧低下と縫合部の治癒遅延に注意。必要なら術前補正を検討');
+R('pre',2,'p:dm','糖尿病あり。術当日のインスリン・給餌の調整を院内プロトコルで決め、血糖測定の間隔を決めておく');
+R('pre',1,'p:old','高齢。腎・心・肝機能を再確認し、覚醒遅延に備える');
+/* 麻酔 共通 */
+R('anes',1,'','麻酔プロトコルは麻酔記録アプリの分類から選び、用量は院内プロトコルを参照する');
+R('anes',1,'','開腹で低体温になりやすい。加温マット・温風・温めた洗浄液を準備する');
+R('anes',1,'','血圧（できれば観血的）・心電図・SpO2・EtCO2・体温を連続監視する');
+R('anes',3,'f:rupt','導入時の低血圧・心停止リスク。循環抑制の少ない導入を選び、太い静脈路を2本確保する');
+R('anes',2,'f:big','巨大腫瘤。仰臥位で後大静脈が圧迫され、低血圧や換気障害が起こりうる。摘出直後の循環の急変にも注意');
+R('anes',3,'f:ivc','後大静脈の操作・遮断の可能性。静脈路は前肢（または頸静脈）に確保する（後肢からの投与は遮断中に届かない）');
+R('anes',2,'p:arr','不整脈あり。心電図を連続監視し、抗不整脈薬をすぐ使える状態にしておく');
+R('anes',2,'p:brac','短頭種。導入から抜管まで気道確保に注意し、抜管はできるだけ遅らせる');
+R('anes',2,'p:asp','嘔吐・誤嚥リスク。速やかな導入と気管挿管、カフ確認、吸引の準備');
+R('anes',2,'p:htn','高血圧あり。術前の降圧治療の状況と、術中の血圧目標を確認する');
+R('anes',2,'p:hepf','肝機能低下。肝代謝の薬は作用が長引く。血糖を監視する');
+R('anes',1,'p:obese','肥満。換気不全に注意し、薬剤量は理想体重で考える');
+R('anes',2,'s:cat','猫。輸液過剰（肺水腫・胸水）と低体温になりやすい');
+/* 切除時 共通 */
+R('surg',1,'','剣状突起から恥骨まで十分に開腹し、術野を確保してから腫瘤を扱う');
+R('surg',1,'','腫瘍播種を防ぐ。腫瘤はガーゼで隔離し、切除後に手袋・器具を交換して腹腔を洗浄する');
+R('surg',1,'','閉腹前にガーゼ・器具のカウントを行う');
+R('surg',3,'f:rupt','開腹直後の大量出血に備え、吸引2系統と多めのガーゼを用意。まず用手圧迫で出血源を押さえる');
+R('surg',2,'f:big','巨大腫瘤は無理に牽引せず、栄養血管の茎を先に確認する。腫瘤を破らないよう愛護的に扱う');
+R('surg',2,'f:adh','周囲臓器への癒着。消化管・尿管・大血管の損傷に注意し、一括切除の準備をしておく');
+R('surg',3,'f:ves','大血管に近い。血管鉗子（サテンスキー等）・血管テープ・血管縫合糸を準備しておく');
+R('surg',3,'f:ivc','後大静脈の一時遮断・切開・腫瘍栓摘出の準備。遮断時間を記録係に計らせる');
+R('surg',1,'','切除した組織は病理検査に出す。マージンを糸やインクで示す');
+/* 術後 共通 */
+R('post',1,'','疼痛スケールで定期的に評価し、鎮痛を調整する');
+R('post',1,'','PCV/TP・血糖・電解質を術後に確認する');
+R('post',2,'f:rupt','再出血に注意。PCVと腹水を経時的に確認する');
+R('post',2,'p:halb','低アルブミン。縫合部の離開と浮腫に注意し、早めに栄養を始める');
+R('post',2,'p:ckd','腎機能低下。尿量を測り、腎数値を再検する。NSAIDsは腎機能を確認してから');
+R('post',2,'p:cush','クッシング・ステロイド投与中。創傷治癒遅延・感染・血栓症に注意');
+/* --- 肝臓 --- */
+R('pre',2,'o:liv','凝固検査（PT/APTT・フィブリノーゲン）と血小板を必ず確認する');
+R('pre',2,'o:liv','CTで腫瘤のある葉を特定し、後大静脈・門脈・胆嚢との関係を確認する');
+R('pre',3,'o:liv f:l_rt','右区域・尾状葉は後大静脈に密着しており大量出血のリスクが高い。輸血を必ず確保する');
+R('pre',2,'o:liv f:l_ict','黄疸・胆管閉塞あり。ビタミンKの吸収低下による凝固異常を確認し、胆道系手術の準備をする');
+R('pre',2,'d:lhsa','肝血管肉腫疑い。心エコーで右心房、腹部で脾臓など他臓器の病変を確認する');
+R('pre',2,'d:lmul','多発病変。切除するのか生検だけにするのかを術前に決めておく');
+R('anes',2,'o:liv','肝臓を牽引・圧迫すると後大静脈の還流が落ち、一時的に低血圧になる。術者と声をかけ合う');
+R('anes',3,'o:liv f:l_rt','後大静脈周囲の操作で急な低血圧・大量出血が起こりうる。すぐ輸血できる体制にしておく');
+R('anes',2,'o:liv','血糖を定期的に測る（肝切除後は低血糖になりやすい）');
+R('surg',2,'o:liv','葉切除は肝門部で血管・胆管を確認してから処理する（結紮・ステープラー・シーリングデバイス）');
+R('surg',1,'o:liv f:l_lt','左区域は比較的切除しやすい。横隔膜・胃との癒着を確認する');
+R('surg',2,'o:liv f:l_ct','中央区域は胆嚢・総胆管に近い。胆管の損傷に注意する');
+R('surg',3,'o:liv f:l_rt','右区域・尾状葉は後大静脈への肝静脈の流入部を確認する。肝十二指腸間膜の一時遮断（プリングル法）を準備し、遮断時間を記録する');
+R('surg',2,'o:liv','横隔膜近くの操作で気胸が起こりうる。損傷したら閉鎖と脱気の準備');
+R('surg',2,'o:liv','切除断端からの出血と胆汁漏れを確認してから閉腹する');
+R('post',2,'o:liv','低血糖・腹腔内出血・胆汁性腹膜炎を監視する');
+R('post',1,'o:liv','肝酵素の一時的な上昇はよくある。値よりも推移で判断する');
+/* --- 脾臓 --- */
+R('pre',3,'d:shsa','血管肉腫疑い。心エコーで右心房の腫瘤、腹部エコー/CTで肝転移を確認する');
+R('pre',2,'o:spl','血液塗抹で破砕赤血球・有棘赤血球を確認し、DIC（血小板・FDP/Dダイマー）を評価する');
+R('pre',3,'f:s_ra','右心房に腫瘤あり。心タンポナーデのリスクがある。手術の適応と目的を再検討する');
+R('pre',3,'f:s_dic','DIC疑い。凝固補正と輸血の準備をしてから手術に臨む');
+R('pre',3,'d:stor','脾捻転。胃拡張捻転の合併を確認する');
+R('pre',2,'d:slym','びまん性病変。摘出が治療になるのか、目的を確認する。肥満細胞腫なら脱顆粒への前処置を院内プロトコルで');
+R('anes',3,'d:shsa','周術期の心室性不整脈が多い。心電図を連続監視し、抗不整脈薬（リドカイン等）を準備する');
+R('anes',3,'d:gimct,slym','肥満細胞腫の可能性。腫瘍操作で脱顆粒が起き、急な低血圧・ショックになることがある');
+R('surg',2,'o:spl','脾門部の血管はできるだけ脾臓側で処理する。膵左葉と短胃動脈を損傷しないよう注意');
+R('surg',2,'o:spl','大網との癒着を丁寧に剥がし、腫瘤を破らないよう扱う');
+R('surg',1,'o:spl','原則は全摘。部分切除は良性が確実な場合のみ');
+R('surg',2,'d:shsa','肝臓・大網・腸間膜に播種がないか観察し、あれば生検する');
+R('surg',3,'d:stor','捻転は戻さずにそのまま摘出する（戻すと再灌流障害・血栓が流れる）');
+R('post',3,'o:spl','術後24〜48時間は心室性不整脈を監視する');
+R('post',2,'o:spl','術後出血とDICに注意。PCV・血小板を経時的に確認する');
+R('post',1,'o:spl','膵左葉の操作後は膵炎（嘔吐・腹痛）に注意する');
+/* --- 腎臓 --- */
+R('pre',3,'o:kid','反対側の腎機能を評価する（造影CT/排泄性尿路造影・SDMA、可能ならGFR）。腎摘出できるかの判断材料');
+R('pre',3,'f:k_con','反対側腎の機能が低い・未評価。腎摘出後に腎不全になる恐れ。評価を終えてから手術を決める');
+R('pre',2,'o:kid','尿検査・尿培養を行う');
+R('pre',2,'d:rcc','腎細胞癌。CTで後大静脈への腫瘍栓を確認する。多血症の有無も確認');
+R('pre',3,'d:rlym','腎リンパ腫は基本的に手術適応外。細胞診で確認してから判断する');
+R('pre',2,'d:rtcc','腎盂の移行上皮癌。尿管の全摘を含めた計画にする');
+R('anes',2,'o:kid','腎血流を保つため平均血圧を下げすぎない。腎毒性のある薬は避ける');
+R('anes',1,'o:kid,bla,prs','尿道カテーテルで尿量を測る');
+R('surg',3,'o:kid','腎動脈と腎静脈を別々に確認して結紮する。副腎静脈・性腺静脈の分岐に注意');
+R('surg',2,'f:k_r','右腎は後大静脈と十二指腸に近い。剥離の際に損傷しないよう注意');
+R('surg',2,'f:k_l','左腎は左副腎・横隔腹静脈・脾臓に近い。腎静脈への性腺静脈の流入を確認');
+R('surg',2,'o:kid','尿管は膀胱の近くまで追って結紮する（移行上皮癌では膀胱壁ごと）');
+R('surg',2,'f:k_ur','尿管浸潤あり。尿管全摘と膀胱部分切除の準備をする');
+R('surg',1,'o:kid','副腎との関係を確認し、一括切除が必要か判断する');
+R('post',3,'o:kid','術後は尿量と腎数値（BUN・Cre・SDMA）を毎日確認する');
+R('post',2,'o:kid','輸液は尿量を見ながら調整し、過剰輸液を避ける');
+R('post',2,'o:kid','NSAIDsは腎機能を確認するまで控える');
+/* --- 副腎 --- */
+R('pre',2,'o:adr','CTで機能性か非機能性か、血管浸潤の有無を評価する');
+R('pre',3,'d:pheo','褐色細胞腫疑い。メタネフリンで確認し、術前のα遮断薬投与を院内プロトコルで計画的に行う');
+R('pre',2,'d:pheo','高血圧・頻脈の程度を評価し、心エコーで心臓への影響を確認する');
+R('pre',2,'d:acort','機能性皮質腫瘍（クッシング）。血栓塞栓症・創傷治癒遅延・感染のリスクを説明する');
+R('pre',3,'d:acort','術後の副腎不全に備え、ステロイド補充の計画（いつから・どう減らすか）を立てておく');
+R('pre',3,'o:adr f:ivc','後大静脈の腫瘍栓（右側に多い）。CTで範囲を確認し、出血量と手術の難しさを見積もる');
+R('pre',3,'f:a_bi','両側の副腎腫瘍。両側摘出なら生涯のホルモン補充が必要。方針を慎重に決める');
+R('anes',3,'d:pheo','腫瘍を触るとカテコラミンが出て重度の高血圧・頻脈性不整脈に、摘出後は急な低血圧になる。降圧薬・β遮断薬・昇圧薬をすべて準備し、観血的血圧を推奨');
+R('anes',2,'d:pheo','カテコラミン放出を誘発しうる薬を避ける（院内プロトコルで確認）');
+R('anes',2,'d:acort','術中のステロイド投与のタイミングを決めておく');
+R('surg',3,'f:a_r','右副腎は後大静脈に密着し、副腎静脈が短い。後大静脈の損傷で大量出血になる。血管鉗子とテーピングを準備');
+R('surg',2,'f:a_l','左副腎は横隔腹静脈が上を走る。これを処理し、腎動静脈を損傷しないよう注意');
+R('surg',2,'o:adr','腫瘍を直接つかまない（特に褐色細胞腫）。周囲から剥離する');
+R('surg',2,'o:adr','腎臓との癒着が強い場合、腎臓も一緒に摘出することがある。事前に説明しておく');
+R('post',3,'d:pheo','術後24〜48時間は低血圧・不整脈が起こりうる。ICUで監視する');
+R('post',3,'d:acort,a_bi','副腎不全（元気消失・嘔吐・低Na・高K）を監視し、ステロイドを計画通り減らす');
+R('post',2,'o:adr','血栓塞栓症（特に肺）に注意。呼吸状態の急変を見逃さない');
+R('post',1,'o:adr','膵臓に近いため術後膵炎に注意する');
+/* --- 膵臓 --- */
+R('pre',3,'d:ins','インスリノーマ。術前から少量頻回の給餌で低血糖を防ぐ。絶食は短くし、ブドウ糖の点滴を準備');
+R('pre',2,'d:ins','CTで腫瘤の位置と、リンパ節・肝臓への転移を確認する');
+R('pre',2,'d:padc','膵外分泌腺癌は予後が悪い。手術の目的を確認する');
+R('anes',3,'d:ins','血糖を頻回（例：30分ごと）に測る。腫瘍の操作でインスリンが出て低血糖になる');
+R('surg',3,'o:pan','膵十二指腸動静脈（十二指腸の血流）を温存する。損傷すると十二指腸が壊死する');
+R('surg',2,'o:pan','膵臓は愛護的に扱い、膵管を損傷しない（膵炎予防）');
+R('surg',3,'f:p_r','右葉は総胆管・副膵管に近い。胆管の損傷に注意');
+R('surg',2,'d:ins','膵臓全体を触診して多発病変を探し、所属リンパ節・肝臓も確認する');
+R('post',3,'o:pan','術後膵炎（嘔吐・腹痛・リパーゼ上昇）を監視し、早めに経腸栄養を始める');
+R('post',2,'d:ins','術後は一時的な高血糖（糖尿病）にも、低血糖の持続にもなりうる。血糖を頻回に測る');
+R('post',2,'o:pan','十二指腸の虚血と胆管閉塞（黄疸）に注意する');
+/* --- 消化管 --- */
+R('pre',2,'o:gi','アルブミン・電解質・脱水を確認し、術前に補正する');
+R('pre',2,'f:g_obs','閉塞・嘔吐あり。低Cl・低K・代謝性アルカローシスを補正してから手術する');
+R('pre',3,'f:g_perf','穿孔・腹膜炎。緊急手術。抗菌薬を開始し、腹水の細胞診と培養を出す');
+R('pre',3,'d:gilym','消化管リンパ腫は化学療法が中心。穿孔・閉塞など手術が必要な理由を確認する');
+R('pre',3,'f:g_duo','十二指腸乳頭部に近い。総胆管・膵管の処理（胆管の付け替えなど）が必要になる可能性を説明する');
+R('pre',2,'d:gac','胃腺癌。切除範囲（胃部分切除・幽門部）と予後を術前に説明する');
+R('anes',3,'f:g_obs','誤嚥のリスクが高い。速やかに導入して挿管し、胃内容を吸引する');
+R('anes',3,'f:g_perf','敗血症性ショックに注意。昇圧薬を準備する');
+R('surg',2,'o:gi','肉眼で見える辺縁から十分なマージンを取り、腸間膜リンパ節を生検する');
+R('surg',2,'o:gi','吻合部の血流を確認し、内腔の径の差を調整する。吻合後にリークテストを行う');
+R('surg',1,'o:gi','腸鉗子とガーゼで汚染を防ぐ。閉腹前に手袋と器具を交換する');
+R('surg',2,'f:g_st','胃の小弯側は血流と胆管に注意する');
+R('surg',2,'f:g_li','結腸・直腸は細菌が多く、縫合不全のリスクが高い。汚染対策を徹底する');
+R('surg',2,'o:gi','術後の栄養のため、栄養チューブ（食道・胃・空腸）の設置を検討する');
+R('post',3,'o:gi','術後3〜5日目に縫合不全（離開）が起こりやすい。発熱・腹痛・腹水に注意し、疑えば腹水を検査する');
+R('post',2,'o:gi','早めに（術後24時間以内を目安に）経腸栄養を始める');
+R('post',2,'o:gi p:halb','低アルブミンでは縫合不全のリスクがさらに高い');
+R('post',1,'o:gi','腸の動きの低下（イレウス）と再閉塞に注意');
+/* --- 膀胱 --- */
+R('pre',3,'d:tcc','移行上皮癌。膀胱切開・腹壁で播種しやすい。三角部の病変は切除が難しく、手術の適応を慎重に判断');
+R('pre',3,'f:b_obs','尿路閉塞。高カリウム血症を確認し、心電図を見て補正してから麻酔する');
+R('pre',2,'o:bla','尿培養を行う');
+R('anes',3,'f:b_obs','高カリウム血症による徐脈・不整脈に注意する');
+R('surg',3,'f:b_tri','三角部・尿管開口部を確認する。尿管カテーテルを入れて誤って縫わないようにする');
+R('surg',2,'o:bla','膀胱切開時は尿と腫瘍細胞で腹腔を汚さないよう、ガーゼで隔離し器具を交換する');
+R('surg',2,'o:bla','膀胱を縫ったらリークテストを行う');
+R('post',2,'o:bla','尿道カテーテルを管理し、尿量・血尿を確認する');
+R('post',2,'o:bla','尿の漏れ（尿腹症）に注意。腹水が出たらクレアチニンを測る');
+/* --- 前立腺 --- */
+R('pre',2,'o:prs','前立腺癌は去勢犬にも多い。腰椎・骨盤への骨転移を確認する');
+R('surg',3,'o:prs','前立腺全摘は尿失禁のリスクが高い。適応を慎重に判断し、尿道・神経をできるだけ温存する');
+R('post',2,'o:prs','尿失禁・尿道狭窄に注意する');
+/* --- 卵巣・子宮 --- */
+R('pre',2,'d:ovt','卵巣腫瘍。胸水・腹水と、持続発情などホルモンの症状を確認する');
+R('surg',2,'o:rep','卵巣動静脈と子宮動静脈を確実に結紮する');
+R('surg',3,'o:rep f:big','巨大腫瘤では解剖がずれる。尿管を誤って結紮しないよう確認する');
+/* --- その他 --- */
+R('pre',3,'d:retro','後腹膜腫瘍は大血管・尿管を巻き込みやすい。造影CTで関係を確認する');
+R('surg',3,'d:mln','腸間膜根部の操作。前腸間膜動脈を損傷すると広い範囲の腸が壊死する');
+R('surg',1,'d:lip','浸潤性脂肪腫は境界がはっきりしない。周りの構造を確認しながら剥離する');
+R('surg',2,'d:retro','尿管を確認・温存しながら剥離する');
+/* --- 猫 --- */
+R('post',2,'s:cat o:kid,gi','猫は術後の食欲不振が続きやすい。早めに栄養チューブを考える');
+
+const mkDB=()=>({org:JSON.parse(JSON.stringify(ORG0)),cf:CF0.map(a=>[...a]),pt:PT0.map(a=>[...a]),rules:R0.map((r,i)=>({id:'r'+(i+1),ph:r.ph,lv:r.lv,t:r.t,c:parse(r.c)})),seq:R0.length+1});
+function parse(s){const c={};String(s).trim().split(/\s+/).filter(Boolean).forEach(tk=>{const[k,v]=tk.split(':');c[k]=v.split(',')});return c}
+
+let DB=ls.get(DKEY);if(!DB||!Array.isArray(DB.rules))DB=mkDB();
+const saveDB=()=>ls.set(DKEY,DB);
+const blank=()=>({id:Date.now(),no:'',nm:'',wt:'',age:'',date:today(),op:'',sp:'dog',reg:'abd',orgs:[],dx:[],f:[],p:[],ck:{},memo:'',comp:''});
+let C=ls.get(CKEY)||blank();
+const saveC=()=>{ls.set(CKEY,C);head()};
+
+const allDx=()=>DB.org.flatMap(o=>o.dx.map(d=>[d[0],d[1],o.id]));
+const allOf=()=>DB.org.flatMap(o=>o.f.map(d=>[d[0],d[1],o.id]));
+const NM=()=>{const m={};DB.org.forEach(o=>{m[o.id]=o.n});[...allDx(),...allOf(),...DB.cf,...DB.pt,...SP].forEach(a=>m[a[0]]=a[1]);return m};
+
+function hit(r){const c=r.c,set={o:C.orgs,d:C.dx,f:C.f,p:C.p,s:[C.sp]};
+  for(const k in c){if(!c[k]||!c[k].length)continue;const pool=k==='f'?[...C.f,...C.dx]:k==='d'?[...C.dx,...C.f]:set[k]||[];if(!c[k].some(x=>pool.includes(x)))return false}return true}
+const matched=()=>C.orgs.length?DB.rules.filter(hit):[];
+
+/* ===== ヘッダー ===== */
+function head(){
+  const sp=C.sp==='cat'?'猫':'犬';
+  $('#pt').innerHTML=(C.no||C.nm)?`<span class="no">No.${esc(C.no||'—')}</span><span class="nm">${esc(C.nm||'—')}</span><small>${sp}${C.wt?' ・ '+esc(C.wt)+'kg':''}${C.age?' ・ '+esc(C.age):''}${C.op?' ・ '+esc(C.op):''}</small>`:'症例未登録<small>入力タブでカルテNoと名前を入れてください</small>';
+  const m=matched();$('#c3').textContent=m.filter(r=>r.lv===3).length;$('#cu').textContent=m.filter(r=>!C.ck[r.id]).length;
+}
+
+/* ===== 入力 ===== */
+const chip=(id,label,on,dis)=>`<button class="chip${on?' on':''}" data-k="${esc(id)}"${dis?' disabled':''}>${esc(label)}</button>`;
+function renderIn(){
+  $('#iNo').value=C.no;$('#iNm').value=C.nm;$('#iWt').value=C.wt;$('#iAge').value=C.age;$('#iDate').value=C.date;$('#iOp').value=C.op;
+  $('#iSp').innerHTML=SP.map(s=>chip(s[0],s[1],C.sp===s[0])).join('');
+  $('#iReg').innerHTML=REG.map(r=>chip(r[0],r[1]+(r[2]?'':'（準備中）'),C.reg===r[0],!r[2])).join('');
+  $('#iOrg').innerHTML=DB.org.map(o=>chip(o.id,o.n,C.orgs.includes(o.id))).join('');
+  $('#iOrgD').innerHTML=DB.org.filter(o=>C.orgs.includes(o.id)).map(o=>`<div class="box org"><h4>${esc(o.n)}</h4>
+    <div class="lb">暫定診断</div><div class="chips" data-g="dx">${o.dx.map(d=>chip(d[0],d[1],C.dx.includes(d[0]))).join('')}</div>
+    ${o.f.length?`<div class="lb">部位・特徴</div><div class="chips" data-g="f">${o.f.map(d=>chip(d[0],d[1],C.f.includes(d[0]))).join('')}</div>`:''}</div>`).join('');
+  $('#iF').innerHTML=DB.cf.map(d=>chip(d[0],d[1],C.f.includes(d[0]))).join('');
+  $('#iP').innerHTML=DB.pt.map(d=>chip(d[0],d[1],C.p.includes(d[0]))).join('');
+}
+const tog=(arr,x)=>{const i=arr.indexOf(x);i<0?arr.push(x):arr.splice(i,1)};
+[['#iNo','no'],['#iNm','nm'],['#iWt','wt'],['#iAge','age'],['#iDate','date'],['#iOp','op']].forEach(([s,k])=>$(s).addEventListener('input',e=>{C[k]=e.target.value;saveC()}));
+$('#iNm').addEventListener('blur',e=>{C.nm=kata(e.target.value);e.target.value=C.nm;saveC()});
+$('#iSp').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;C.sp=b.dataset.k;saveC();renderIn()});
+$('#iOrg').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const id=b.dataset.k;tog(C.orgs,id);
+  if(!C.orgs.includes(id)){const o=DB.org.find(x=>x.id===id);const ids=[...o.dx,...o.f].map(d=>d[0]);C.dx=C.dx.filter(x=>!ids.includes(x));C.f=C.f.filter(x=>!ids.includes(x))}
+  saveC();renderIn()});
+$('#iOrgD').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const g=b.closest('[data-g]').dataset.g;tog(C[g],b.dataset.k);saveC();renderIn()});
+$('#iF').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;tog(C.f,b.dataset.k);saveC();renderIn()});
+$('#iP').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;tog(C.p,b.dataset.k);saveC();renderIn()});
+$('#go').addEventListener('click',()=>{if(!C.orgs.length){toast('臓器を1つ以上選んでください');return}show('out')});
+
+/* ===== 注意点 ===== */
+function why(r,nm){const parts=[];for(const k of['o','d','f','p','s'])(r.c[k]||[]).forEach(x=>{if([...C.orgs,...C.dx,...C.f,...C.p,C.sp].includes(x))parts.push(nm[x]||x)});return parts.length?'条件：'+parts.join('・'):'腹腔内の共通項目'}
+function renderOut(){
+  const nm=NM(),m=matched();
+  const sel=a=>a.map(x=>nm[x]||x).join('、')||'—';
+  $('#ctx').innerHTML=`<b>臓器</b> ${esc(sel(C.orgs))}　<b>暫定診断</b> ${esc(sel(C.dx))}<br><b>特徴</b> ${esc(sel(C.f))}　<b>患者</b> ${esc(sel(C.p))}（${C.sp==='cat'?'猫':'犬'}）`;
+  if(!m.length){$('#sum').innerHTML='';$('#out').innerHTML='<div class="empty">入力タブで臓器を選ぶと、ここに注意点が出ます。</div>';}
+  else{
+    const n3=m.filter(r=>r.lv===3).length,n2=m.filter(r=>r.lv===2).length,ok=m.filter(r=>C.ck[r.id]).length;
+    $('#sum').innerHTML=`<div class="cell r"><span>重大</span><b>${n3}</b></div><div class="cell y"><span>注意</span><b>${n2}</b></div><div class="cell"><span>全項目</span><b>${m.length}</b></div><div class="cell"><span>チェック済み</span><b>${ok}</b></div>`;
+    $('#out').innerHTML=PH.map(([p,pn])=>{const rs=m.filter(r=>r.ph===p).sort((a,b)=>b.lv-a.lv);if(!rs.length)return'';
+      const d=rs.filter(r=>C.ck[r.id]).length;
+      return `<div class="ph"><h2>${pn}<small>${d}/${rs.length}</small></h2>${rs.map(r=>`<div class="it l${r.lv}${C.ck[r.id]?' done':''}" data-rid="${r.id}"><button class="cb${C.ck[r.id]?' on':''}" data-ck="${r.id}" aria-label="チェック">${C.ck[r.id]?'✓':''}</button><p><span class="lv">${LV[r.lv]}</span>${esc(r.t)}<span class="why">${esc(why(r,nm))}</span></p></div>`).join('')}</div>`}).join('');
+  }
+  $('#memo').value=C.memo;$('#comp').value=C.comp;
+}
+$('#out').addEventListener('click',e=>{const b=e.target.closest('[data-ck]');if(!b)return;const id=b.dataset.ck;C.ck[id]=!C.ck[id];saveC();renderOut()});
+$('#memo').addEventListener('input',e=>{C.memo=e.target.value;saveC()});
+$('#comp').addEventListener('input',e=>{C.comp=e.target.value;saveC()});
+$('#bPr').addEventListener('click',()=>{try{window.print()}catch(e){toast('印刷できない画面です。Safariで開いてください')}});
+$('#bCp').addEventListener('click',async()=>{const nm=NM(),m=matched();
+  let t=`【腫瘍手術 術前チェック】No.${C.no} ${C.nm}（${C.sp==='cat'?'猫':'犬'} ${C.wt}kg）${C.date} ${C.op}\n臓器:${C.orgs.map(x=>nm[x]).join('、')} 診断:${C.dx.map(x=>nm[x]).join('、')}\n特徴:${C.f.map(x=>nm[x]).join('、')} 患者:${C.p.map(x=>nm[x]).join('、')}\n`;
+  PH.forEach(([p,pn])=>{const rs=m.filter(r=>r.ph===p).sort((a,b)=>b.lv-a.lv);if(rs.length)t+=`\n■${pn}\n`+rs.map(r=>`${C.ck[r.id]?'☑':'□'}[${LV[r.lv]}] ${r.t}`).join('\n')+'\n'});
+  if(C.memo)t+=`\n■院内メモ\n${C.memo}\n`;if(C.comp)t+=`\n■術後に起きたこと\n${C.comp}\n`;
+  try{await navigator.clipboard.writeText(t);toast('コピーしました（カルテに貼り付けできます）')}catch(e){openSheet(`<h3>テキスト</h3><textarea rows="14" readonly>${esc(t)}</textarea><div class="acts"><button class="pri" data-close>閉じる</button></div>`)}});
+
+/* ===== 履歴 ===== */
+function newCase(){
+  if(C.orgs.length||C.no||C.nm){let h=ls.get(HKEY)||[];h=h.filter(x=>x.id!==C.id);h.unshift(JSON.parse(JSON.stringify(C)));ls.set(HKEY,h.slice(0,30));toast('履歴に保存しました')}
+  C=blank();saveC();renderIn();show('in')}
+document.addEventListener('click',e=>{if(e.target.closest('[data-new]'))newCase()});
+function renderHist(){const h=ls.get(HKEY)||[],nm=NM();
+  $('#hl').innerHTML=h.length?h.map((x,i)=>`<li><button class="btn" style="flex:1;justify-content:flex-start;text-align:left;min-height:56px" data-op="${i}"><span><b>No.${esc(x.no||'—')} ${esc(x.nm||'—')}</b><span>${esc(x.date)} ・ ${esc(x.orgs.map(o=>nm[o]||o).join('、'))} ・ ${esc(x.dx.map(o=>nm[o]||o).join('、'))}${x.comp?' ・ 術後記録あり':''}</span></span></button><button class="del" data-hd="${i}">削除</button></li>`).join(''):'<div class="empty">まだ保存された症例はありません。</div>'}
+$('#hl').addEventListener('click',e=>{const h=ls.get(HKEY)||[];const o=e.target.closest('[data-op]'),d=e.target.closest('[data-hd]');
+  if(o){if(C.orgs.length||C.no){const hh=h.filter(x=>x.id!==C.id);hh.unshift(JSON.parse(JSON.stringify(C)));ls.set(HKEY,hh.slice(0,30))}C=h[+o.dataset.op];saveC();show('out')}
+  if(d){if(!d.dataset.arm){d.dataset.arm=1;d.textContent='本当に削除';setTimeout(()=>{delete d.dataset.arm;d.textContent='削除'},3000);return}h.splice(+d.dataset.hd,1);ls.set(HKEY,h);renderHist()}});
+
+/* ===== ルール編集 ===== */
+function renderRule(){
+  const o=$('#rO').value,p=$('#rP').value,nm=NM();
+  const rs=DB.rules.filter(r=>(o==='*'||(o==='-'?!(r.c.o||[]).length&&!(r.c.d||[]).length:(r.c.o||[]).includes(o)||(r.c.d||[]).some(d=>allDx().find(x=>x[0]===d&&x[2]===o))))&&(p==='*'||r.ph===p)).sort((a,b)=>PH.findIndex(x=>x[0]===a.ph)-PH.findIndex(x=>x[0]===b.ph)||b.lv-a.lv);
+  $('#rN').textContent=rs.length+'件';
+  $('#rl').innerHTML=rs.map(r=>`<li class="l${r.lv}"><div><p>${esc(r.t)}</p><small>${PH.find(x=>x[0]===r.ph)[1]}・${LV[r.lv]}・${esc(condTxt(r.c,nm))}</small></div><button class="btn" data-ed="${r.id}">編集</button></li>`).join('');
+}
+const condTxt=(c,nm)=>{const L={o:'臓器',d:'診断',f:'特徴',p:'患者',s:'種'};const a=Object.keys(L).filter(k=>(c[k]||[]).length).map(k=>L[k]+'：'+c[k].map(x=>nm[x]||x).join('/'));return a.length?a.join('　'):'腹腔内すべて'};
+function fillFilters(){$('#rO').innerHTML='<option value="*">すべて</option><option value="-">共通（臓器指定なし）</option>'+DB.org.map(o=>`<option value="${esc(o.id)}">${esc(o.n)}</option>`).join('');$('#rP').innerHTML='<option value="*">すべて</option>'+PH.map(p=>`<option value="${p[0]}">${p[1]}</option>`).join('')}
+$('#rO').addEventListener('change',renderRule);$('#rP').addEventListener('change',renderRule);
+
+let ED=null;
+function editRule(r){ED=JSON.parse(JSON.stringify(r));drawEd()}
+function drawEd(){const r=ED,c=r.c;['o','d','f','p','s'].forEach(k=>c[k]=c[k]||[]);
+  const orgs=c.o.length?DB.org.filter(o=>c.o.includes(o.id)):DB.org;
+  const ch=(k,list)=>`<div class="chips" data-ek="${k}">${list.map(d=>chip(d[0],d[1],c[k].includes(d[0]))).join('')}</div>`;
+  openSheet(`<h3>${r.id?'ルールを編集':'ルールを追加'}</h3>
+  <label>注意点の文<textarea id="eT" rows="3">${esc(r.t)}</textarea></label>
+  <div class="lb">場面</div><div class="chips" id="ePh">${PH.map(p=>chip(p[0],p[1],r.ph===p[0])).join('')}</div>
+  <div class="lb">重要度</div><div class="chips" id="eLv">${[3,2,1].map(l=>chip(String(l),LV[l],r.lv===l)).join('')}</div>
+  <p class="mut" style="margin-top:14px">条件：同じ欄の中は「どれか1つ」、欄同士は「すべて」に当てはまると表示されます。何も選ばない欄は条件なしです。</p>
+  <div class="lb">臓器</div>${ch('o',DB.org.map(o=>[o.id,o.n]))}
+  <div class="lb">暫定診断${c.o.length?'':'（臓器を選ぶと絞り込めます）'}</div>${ch('d',orgs.flatMap(o=>o.dx))}
+  <div class="lb">特徴</div>${ch('f',[...DB.cf,...orgs.flatMap(o=>o.f)])}
+  <div class="lb">患者の状態</div>${ch('p',DB.pt)}
+  <div class="lb">動物種</div>${ch('s',SP)}
+  <div class="acts">${r.id?'<button class="btn dg" id="eDel">削除</button>':''}<button class="btn" data-close>やめる</button><button class="pri" id="eOk">保存</button></div>`);
+  $('#eT').addEventListener('input',e=>ED.t=e.target.value);
+  $('#ePh').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){ED.ph=b.dataset.k;drawEd()}});
+  $('#eLv').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){ED.lv=+b.dataset.k;drawEd()}});
+  $$('[data-ek]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){tog(ED.c[g.dataset.ek],b.dataset.k);drawEd()}}));
+  $('#eOk').addEventListener('click',()=>{if(!ED.t.trim()){toast('文を入れてください');return}
+    Object.keys(ED.c).forEach(k=>{if(!ED.c[k].length)delete ED.c[k]});
+    if(ED.id){const i=DB.rules.findIndex(x=>x.id===ED.id);DB.rules[i]=ED}else{ED.id='r'+(DB.seq++);DB.rules.push(ED)}
+    saveDB();closeSheet();renderRule();head();toast('保存しました')});
+  const del=$('#eDel');if(del)del.addEventListener('click',()=>{if(!del.dataset.arm){del.dataset.arm=1;del.textContent='本当に削除';return}DB.rules=DB.rules.filter(x=>x.id!==ED.id);saveDB();closeSheet();renderRule();head();toast('削除しました')});
+}
+$('#rl').addEventListener('click',e=>{const b=e.target.closest('[data-ed]');if(b)editRule(DB.rules.find(r=>r.id===b.dataset.ed))});
+$('#rAdd').addEventListener('click',()=>{const o=$('#rO').value,p=$('#rP').value;editRule({id:'',ph:p==='*'?'pre':p,lv:2,t:'',c:o==='*'||o==='-'?{}:{o:[o]}})});
+
+/* 選択肢 */
+function renderOpts(){
+  const grp=(title,list,key)=>`<div class="box"><h4>${esc(title)}</h4><div class="opt">${list.map(d=>`<span>${esc(d[1])}<button data-rm="${key}|${esc(d[0])}" aria-label="削除">×</button></span>`).join('')}</div><div class="add"><input data-in="${key}" placeholder="追加する名前"><button class="btn" data-ad="${key}">追加</button></div></div>`;
+  $('#opts').innerHTML=DB.org.map(o=>grp(o.n+'：暫定診断',o.dx,'dx:'+o.id)+grp(o.n+'：部位・特徴',o.f,'of:'+o.id)).join('')+grp('腫瘍の特徴（共通）',DB.cf,'cf')+grp('患者の状態',DB.pt,'pt');
+}
+const listOf=key=>{const[k,o]=key.split(':');if(k==='cf')return DB.cf;if(k==='pt')return DB.pt;const org=DB.org.find(x=>x.id===o);return k==='dx'?org.dx:org.f};
+$('#opts').addEventListener('click',e=>{
+  const a=e.target.closest('[data-ad]'),rm=e.target.closest('[data-rm]');
+  if(a){const key=a.dataset.ad,inp=$(`[data-in="${key}"]`),v=inp.value.trim();if(!v)return;listOf(key).push(['u'+Date.now().toString(36),v]);saveDB();renderOpts();toast('追加しました')}
+  if(rm){if(!rm.dataset.arm){rm.dataset.arm=1;rm.textContent='削除?';setTimeout(()=>{delete rm.dataset.arm;rm.textContent='×'},3000);return}
+    const[key,id]=rm.dataset.rm.split('|'),l=listOf(key),i=l.findIndex(d=>d[0]===id);if(i>=0)l.splice(i,1);
+    DB.rules.forEach(r=>Object.keys(r.c).forEach(k=>{r.c[k]=r.c[k].filter(x=>x!==id);if(!r.c[k].length)delete r.c[k]}));
+    ['dx','f','p'].forEach(k=>C[k]=C[k].filter(x=>x!==id));saveDB();saveC();renderOpts();toast('削除しました')}
+});
+
+/* 書き出し・読み込み */
+$('#bEx').addEventListener('click',async()=>{const t=JSON.stringify(DB);try{await navigator.clipboard.writeText(t);toast('コピーしました。メモ等に貼って保存してください')}catch(e){openSheet(`<h3>ルールのデータ</h3><p class="mut">全部選んでコピーしてください。</p><textarea rows="10" readonly>${esc(t)}</textarea><div class="acts"><button class="pri" data-close>閉じる</button></div>`)}});
+$('#bIm').addEventListener('click',()=>{openSheet(`<h3>ルールを読み込む</h3><p class="mut">書き出したデータを貼り付けてください。今のルールは置き換わります。</p><textarea id="imT" rows="10"></textarea><div class="acts"><button class="btn" data-close>やめる</button><button class="pri" id="imOk">読み込む</button></div>`);
+  $('#imOk').addEventListener('click',()=>{try{const d=JSON.parse($('#imT').value);if(!Array.isArray(d.rules)||!Array.isArray(d.org))throw 0;DB=d;saveDB();closeSheet();boot();toast('読み込みました')}catch(e){toast('データの形が正しくありません')}})});
+$('#bRs').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm=1;b.textContent='編集が消えます。もう一度押すと戻します';setTimeout(()=>{delete b.dataset.arm;b.textContent='初期状態に戻す'},4000);return}
+  DB=mkDB();saveDB();delete b.dataset.arm;b.textContent='初期状態に戻す';boot();toast('初期状態に戻しました')});
+
+
+/* ===== 音声読み上げ（黄色＝注意） ===== */
+const RKEY='surg-pre-rate-v1';let RATE=ls.get(RKEY)||1,SPK=false,UQ=[];
+const RATES=[[1,'普通'],[1.5,'1.5倍速']];
+const LVKEY='surg-pre-vlv-v1';let VLV=ls.get(LVKEY)||[3,2];
+const vLabel=()=>VLV.length===2?'重大・注意を読み上げる':VLV[0]===3?'重大を読み上げる':'注意を読み上げる';
+function drawLv(){$('#vLv').innerHTML=[[3,'重大（赤）'],[2,'注意（黄）']].map(([l,n])=>chip(String(l),n,VLV.includes(l))).join('')}
+const sy=window.speechSynthesis,hasTTS=!!sy&&'SpeechSynthesisUtterance' in window;
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+const MALE=/otoya|hattori|ichiro|keita|male|男性/i,FEM=/kyoko|o-ren|female|女性|nanami|haruka|ayumi|sayaka|mizuki/i;
+const jaList=()=>{try{return sy.getVoices().filter(x=>/^ja/i.test(x.lang))}catch(e){return []}};
+function jaVoice(){const v=jaList();return v.find(x=>FEM.test(x.name))||v.find(x=>!MALE.test(x.name))||v[0]||null}
+let unlocked=false;document.addEventListener('click',()=>{if(unlocked||!hasTTS)return;unlocked=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;UQ.push(u);sy.speak(u)}catch(e){}},{capture:true});
+function drawRate(){$('#vRate').innerHTML=RATES.map(r=>chip(String(r[0]),r[1],RATE===r[0])).join('')}
+function setPlay(on){SPK=on;$('#vPlay').textContent=on?'読み上げを止める':vLabel();if(!on)$$('.it.reading').forEach(e=>e.classList.remove('reading'))}
+function stopSpeak(){setPlay(false);try{sy.cancel()}catch(e){}}
+const vmsg=t=>{$('#vMsg').textContent=t};
+function mkU(t){const u=new SpeechSynthesisUtterance(t),vo=jaVoice();u.lang='ja-JP';if(vo)u.voice=vo;u.rate=RATE;u.pitch=1;u.volume=1;UQ.push(u);if(UQ.length>80)UQ.splice(0,40);return u}
+function speakYellow(){
+  if(!hasTTS){vmsg('この画面では音声読み上げが使えません。SafariやChromeで開いてください。');return}
+  const m=matched(),q=[];
+  if(!VLV.length){vmsg('読む項目（重大・注意）を選んでください。');return}
+  PH.forEach(([p,pn])=>{const rs=m.filter(r=>r.ph===p&&VLV.includes(r.lv)).sort((a,b)=>b.lv-a.lv);if(!rs.length)return;
+    const n3=rs.filter(r=>r.lv===3).length,n2=rs.length-n3;q.push({t:pn+'。'+(n3?'重大'+n3+'件':'')+(n3&&n2?'、':'')+(n2?'注意'+n2+'件':'')+'。'});
+    rs.forEach(r=>q.push({t:(r.lv===3?'重大。':'注意。')+r.t,id:r.id}))});
+  if(!q.length){vmsg('読む項目がありません。');return}
+  q.unshift({t:vLabel().replace('を読み上げる','')+'を読み上げます。'});q.push({t:'以上です。'});
+  try{if(sy.speaking||sy.pending)sy.cancel();sy.resume()}catch(e){}
+  setPlay(true);vmsg('');let i=0,started=false;
+  const next=()=>{if(!SPK)return;$$('.it.reading').forEach(e=>e.classList.remove('reading'));if(i>=q.length){setPlay(false);return}
+    const it=q[i++];if(it.id){const el=document.querySelector(`[data-rid="${it.id}"]`);if(el){el.classList.add('reading');try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}}
+    const u=mkU(it.t);u.onstart=()=>{started=true};u.onend=()=>setTimeout(next,60);
+    u.onerror=ev=>{const er=ev&&ev.error||'';if(er==='interrupted'||er==='canceled')return;vmsg('音声エラー：'+er+'。端末の音量とSafariで開いているかを確認してください。');if(SPK)setTimeout(next,60)};
+    try{sy.speak(u)}catch(e){setPlay(false);vmsg('音声を再生できませんでした。')}};
+  next();
+  setTimeout(()=>{if(SPK&&!started&&!sy.speaking){setPlay(false);try{sy.cancel()}catch(e){}
+    vmsg(`声が始まりませんでした（日本語の声：${jaList().length}個）。Claudeアプリの中の表示では音が出ないことがあります。右上の共有メニューなどからSafariで開いて試してください。消音スイッチ・音量も確認してください。`)}},3000);
+}
+$('#vPlay').addEventListener('click',()=>SPK?stopSpeak():speakYellow());
+$('#vTest').addEventListener('click',()=>{if(!hasTTS){vmsg('この画面では音声読み上げが使えません。');return}try{if(sy.speaking)sy.cancel();sy.resume();let ok=false;const u=mkU('音声のテストです。');u.onstart=()=>{ok=true;const v=jaVoice();vmsg('声が出ています'+(v?'（'+v.name+'）':''))};sy.speak(u);setTimeout(()=>{if(!ok)vmsg(`声が出ませんでした（日本語の声：${jaList().length}個）。Safariで開いて試してください。消音スイッチ・音量も確認してください。`)},3000)}catch(e){vmsg('音声を再生できませんでした。')}});
+$('#vRate').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;RATE=+b.dataset.k;ls.set(RKEY,RATE);drawRate();if(SPK){stopSpeak();setTimeout(speakYellow,150)}});
+try{if(hasTTS&&'onvoiceschanged' in sy)sy.onvoiceschanged=()=>{}}catch(e){}
+drawRate();drawLv();$('#vPlay').textContent=vLabel();
+$('#vLv').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const l=+b.dataset.k,i=VLV.indexOf(l);i<0?VLV.push(l):VLV.splice(i,1);VLV.sort((a,b)=>b-a);ls.set(LVKEY,VLV);drawLv();if(!SPK)$('#vPlay').textContent=vLabel()});
+/* ===== 共通 ===== */
+function openSheet(h){$('#shc').innerHTML=h;$('#sh').hidden=false}
+function closeSheet(){$('#sh').hidden=true;ED=null}
+$('#sh').addEventListener('click',e=>{if(e.target.id==='sh'||e.target.closest('[data-close]'))closeSheet()});
+function show(v){if(v!=='out'&&SPK)stopSpeak();$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));['in','out','hist','rule'].forEach(x=>$('#v-'+x).hidden=x!==v);
+  if(v==='in')renderIn();if(v==='out')renderOut();if(v==='hist')renderHist();if(v==='rule'){renderRule();renderOpts()}scrollTo(0,0)}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)show(b.dataset.v)});
+function boot(){fillFilters();head();show($('#tabs .on')?.dataset.v||'in')}
+boot();
+}
+</script>
+</body>
+</html>
